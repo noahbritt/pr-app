@@ -1,0 +1,238 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { getOrCreateUser } from "@/lib/auth";
+import { sendEmail } from "@/lib/gmail/client";
+import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
+import { z } from "zod";
+import type { UserPreferences } from "@/types/database";
+
+const startSequenceSchema = z.object({
+  contactId: z.string().uuid(),
+  followUpDelayDays: z.number().int().min(1).max(30),
+  maxFollowUps: z.number().int().min(1).max(5),
+  emails: z.array(
+    z.object({
+      stepNumber: z.number().int().min(0),
+      subject: z.string().min(1),
+      body: z.string().min(1),
+    })
+  ).min(1),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const { userId: clerkId } = await auth();
+    if (!clerkId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await getOrCreateUser();
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Check if Gmail is connected
+    if (!user.google_access_token) {
+      return NextResponse.json(
+        { error: "Gmail not connected. Please connect your Gmail account in Settings." },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+    const validationResult = startSequenceSchema.safeParse(body);
+
+    if (!validationResult.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validationResult.error.issues },
+        { status: 400 }
+      );
+    }
+
+    const { contactId, followUpDelayDays, maxFollowUps, emails } = validationResult.data;
+
+    // Verify contact belongs to user and has no active sequence
+    const { data: contact, error: contactError } = await supabaseAdmin
+      .from("contacts")
+      .select("*, sequences(id, status)")
+      .eq("id", contactId)
+      .eq("user_id", user.id)
+      .single();
+
+    if (contactError || !contact) {
+      return NextResponse.json({ error: "Contact not found" }, { status: 404 });
+    }
+
+    // Check for existing active sequence
+    const activeSequence = contact.sequences?.find(
+      (s: { status: string }) => s.status === "active"
+    );
+    if (activeSequence) {
+      return NextResponse.json(
+        { error: "Contact already has an active sequence" },
+        { status: 400 }
+      );
+    }
+
+    // Create the sequence
+    const { data: sequence, error: sequenceError } = await supabaseAdmin
+      .from("sequences")
+      .insert({
+        user_id: user.id,
+        contact_id: contactId,
+        status: "active",
+        follow_up_delay_days: followUpDelayDays,
+        max_follow_ups: maxFollowUps,
+        current_step: 0,
+      })
+      .select()
+      .single();
+
+    if (sequenceError || !sequence) {
+      console.error("Error creating sequence:", sequenceError);
+      return NextResponse.json(
+        { error: "Failed to create sequence" },
+        { status: 500 }
+      );
+    }
+
+    // Get user preferences for signature
+    const preferences = user.preferences as UserPreferences | null;
+    const signature = preferences?.email_signature;
+
+    // Send the initial email (step 0) immediately
+    const initialEmail = emails.find((e) => e.stepNumber === 0);
+    if (!initialEmail) {
+      return NextResponse.json(
+        { error: "Initial email is required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate recipient email
+    if (!isValidEmail(contact.email)) {
+      return NextResponse.json(
+        { error: "Invalid recipient email address" },
+        { status: 400 }
+      );
+    }
+
+    // Email safety checks
+    const safetyCheck = await checkEmailSafety(user.id, contact.email);
+    if (!safetyCheck.canSend) {
+      await logEmailAudit(user.id, "cancelled", {
+        contactId,
+        recipientEmail: contact.email,
+        subject: initialEmail.subject,
+        errorMessage: safetyCheck.reason,
+      });
+      return NextResponse.json(
+        { error: safetyCheck.reason },
+        { status: 429 }
+      );
+    }
+
+    // Log send attempt
+    await logEmailAudit(user.id, "send_attempted", {
+      contactId,
+      recipientEmail: contact.email,
+      subject: initialEmail.subject,
+    });
+
+    let gmailMessageId: string;
+    let gmailThreadId: string;
+
+    try {
+      const result = await sendEmail(user, {
+        to: contact.email,
+        subject: initialEmail.subject,
+        body: initialEmail.body,
+        signature,
+      });
+      gmailMessageId = result.messageId;
+      gmailThreadId = result.threadId;
+
+      // Log successful send
+      await logEmailAudit(user.id, "send_success", {
+        contactId,
+        recipientEmail: contact.email,
+        subject: initialEmail.subject,
+      });
+    } catch (gmailError) {
+      console.error("Gmail API error:", gmailError);
+
+      // Log failed send
+      await logEmailAudit(user.id, "send_failed", {
+        contactId,
+        recipientEmail: contact.email,
+        subject: initialEmail.subject,
+        errorMessage: gmailError instanceof Error ? gmailError.message : "Unknown error",
+      });
+
+      // Delete the sequence since we couldn't send
+      await supabaseAdmin.from("sequences").delete().eq("id", sequence.id);
+      return NextResponse.json(
+        { error: "Failed to send email. Please check your Gmail connection." },
+        { status: 500 }
+      );
+    }
+
+    // Save the initial email as sent
+    await supabaseAdmin.from("emails").insert({
+      sequence_id: sequence.id,
+      contact_id: contactId,
+      user_id: user.id,
+      step_number: 0,
+      subject: initialEmail.subject,
+      body_draft: initialEmail.body,
+      body_final: initialEmail.body,
+      status: "sent",
+      actual_sent_at: new Date().toISOString(),
+      gmail_message_id: gmailMessageId,
+      gmail_thread_id: gmailThreadId,
+    });
+
+    // Save follow-up emails as "approved" (ready to auto-send)
+    const followUpEmails = emails.filter((e) => e.stepNumber > 0);
+    for (const email of followUpEmails) {
+      // Calculate scheduled send time
+      const scheduledDate = new Date();
+      scheduledDate.setDate(
+        scheduledDate.getDate() + followUpDelayDays * email.stepNumber
+      );
+
+      await supabaseAdmin.from("emails").insert({
+        sequence_id: sequence.id,
+        contact_id: contactId,
+        user_id: user.id,
+        step_number: email.stepNumber,
+        subject: email.subject,
+        body_draft: email.body,
+        body_final: email.body,
+        status: "approved", // Pre-approved, ready to auto-send
+        scheduled_send_at: scheduledDate.toISOString(),
+        gmail_thread_id: gmailThreadId, // Use same thread
+      });
+    }
+
+    // Update contact status
+    await supabaseAdmin
+      .from("contacts")
+      .update({ status: "emailed" })
+      .eq("id", contactId);
+
+    return NextResponse.json({
+      success: true,
+      sequenceId: sequence.id,
+      emailsSent: 1,
+      emailsScheduled: followUpEmails.length,
+    });
+  } catch (error) {
+    console.error("Error starting sequence:", error);
+    return NextResponse.json(
+      { error: "Failed to start sequence" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { getOrCreateUser } from "@/lib/auth";
+import { z } from "zod";
+
+const updateUserSchema = z.object({
+  full_name: z.string().min(1).optional(),
+  preferences: z
+    .object({
+      school: z.string().optional(),
+      graduation_year: z.string().optional(),
+      major: z.string().optional(),
+      background_summary: z.string().optional(),
+      default_follow_up_delay: z.number().int().min(1).max(30).optional(),
+      max_follow_ups: z.number().int().min(1).max(5).optional(),
+      email_signature: z.string().optional(),
+    })
+    .optional(),
+});
+
+// GET /api/users/me - Get current user
+export async function GET() {
+  try {
+    const { userId: clerkId } = await auth();
+    if (!clerkId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await getOrCreateUser();
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Don't return tokens
+    const { google_access_token, google_refresh_token, ...safeUser } = user;
+
+    return NextResponse.json({
+      ...safeUser,
+      gmail_connected: !!google_access_token,
+    });
+  } catch (error) {
+    console.error("Error in GET /api/users/me:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// PATCH /api/users/me - Update current user
+export async function PATCH(request: NextRequest) {
+  try {
+    const { userId: clerkId } = await auth();
+    if (!clerkId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await getOrCreateUser();
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const body = await request.json();
+    const validationResult = updateUserSchema.safeParse(body);
+
+    if (!validationResult.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validationResult.error.issues },
+        { status: 400 }
+      );
+    }
+
+    const updateData = validationResult.data;
+
+    // Merge preferences if provided
+    if (updateData.preferences) {
+      updateData.preferences = {
+        ...(user.preferences || {}),
+        ...updateData.preferences,
+      } as typeof updateData.preferences;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("users")
+      .update(updateData)
+      .eq("id", user.id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error updating user:", error);
+      return NextResponse.json(
+        { error: "Failed to update user" },
+        { status: 500 }
+      );
+    }
+
+    // Don't return tokens
+    const { google_access_token, google_refresh_token, ...safeData } = data;
+
+    return NextResponse.json({
+      ...safeData,
+      gmail_connected: !!google_access_token,
+    });
+  } catch (error) {
+    console.error("Error in PATCH /api/users/me:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

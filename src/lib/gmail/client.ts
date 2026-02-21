@@ -1,0 +1,182 @@
+import { google } from "googleapis";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import type { User } from "@/types/database";
+
+const oauth2Client = new google.auth.OAuth2(
+  process.env.GOOGLE_CLIENT_ID,
+  process.env.GOOGLE_CLIENT_SECRET,
+  `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/google/callback`
+);
+
+// Get the Gmail client for a user
+export async function getGmailClient(user: User) {
+  if (!user.google_access_token) {
+    throw new Error("User has not connected Gmail");
+  }
+
+  oauth2Client.setCredentials({
+    access_token: user.google_access_token,
+    refresh_token: user.google_refresh_token || undefined,
+  });
+
+  // Set up token refresh handler
+  oauth2Client.on("tokens", async (tokens) => {
+    if (tokens.access_token) {
+      await supabaseAdmin
+        .from("users")
+        .update({
+          google_access_token: tokens.access_token,
+          ...(tokens.refresh_token && {
+            google_refresh_token: tokens.refresh_token,
+          }),
+        })
+        .eq("id", user.id);
+    }
+  });
+
+  return google.gmail({ version: "v1", auth: oauth2Client });
+}
+
+// Create the email content in RFC 2822 format
+function createEmailContent(
+  to: string,
+  from: string,
+  subject: string,
+  body: string,
+  signature?: string,
+  threadId?: string
+): string {
+  const fullBody = signature ? `${body}\n\n${signature}` : body;
+
+  const headers = [
+    `To: ${to}`,
+    `From: ${from}`,
+    `Subject: ${subject}`,
+    "MIME-Version: 1.0",
+    'Content-Type: text/plain; charset="UTF-8"',
+  ];
+
+  if (threadId) {
+    headers.push(`In-Reply-To: ${threadId}`);
+    headers.push(`References: ${threadId}`);
+  }
+
+  const email = headers.join("\r\n") + "\r\n\r\n" + fullBody;
+
+  // Encode to base64url
+  return Buffer.from(email)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+interface SendEmailParams {
+  to: string;
+  subject: string;
+  body: string;
+  signature?: string;
+  threadId?: string;
+}
+
+interface SendEmailResult {
+  messageId: string;
+  threadId: string;
+}
+
+// Send an email
+export async function sendEmail(
+  user: User,
+  params: SendEmailParams
+): Promise<SendEmailResult> {
+  const gmail = await getGmailClient(user);
+
+  const rawEmail = createEmailContent(
+    params.to,
+    user.email,
+    params.subject,
+    params.body,
+    params.signature,
+    params.threadId
+  );
+
+  const response = await gmail.users.messages.send({
+    userId: "me",
+    requestBody: {
+      raw: rawEmail,
+      threadId: params.threadId,
+    },
+  });
+
+  if (!response.data.id || !response.data.threadId) {
+    throw new Error("Failed to send email");
+  }
+
+  return {
+    messageId: response.data.id,
+    threadId: response.data.threadId,
+  };
+}
+
+// Get messages in a thread
+export async function getThreadMessages(user: User, threadId: string) {
+  const gmail = await getGmailClient(user);
+
+  const response = await gmail.users.threads.get({
+    userId: "me",
+    id: threadId,
+    format: "full",
+  });
+
+  return response.data.messages || [];
+}
+
+// Check for new replies in a thread
+export async function checkForReplies(
+  user: User,
+  threadId: string,
+  lastKnownMessageId: string
+): Promise<boolean> {
+  const messages = await getThreadMessages(user, threadId);
+
+  // If there are messages after our last known message, there's a reply
+  const lastKnownIndex = messages.findIndex((m) => m.id === lastKnownMessageId);
+  if (lastKnownIndex === -1) {
+    return false;
+  }
+
+  // Check if any messages after ours are from a different sender
+  const laterMessages = messages.slice(lastKnownIndex + 1);
+  for (const message of laterMessages) {
+    const fromHeader = message.payload?.headers?.find(
+      (h) => h.name?.toLowerCase() === "from"
+    );
+    if (fromHeader?.value && !fromHeader.value.includes(user.email)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// Generate OAuth URL for connecting Gmail
+export function getGoogleAuthUrl(state: string): string {
+  const scopes = [
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/userinfo.email",
+  ];
+
+  return oauth2Client.generateAuthUrl({
+    access_type: "offline",
+    scope: scopes,
+    prompt: "consent",
+    state,
+  });
+}
+
+// Exchange auth code for tokens
+export async function exchangeCodeForTokens(code: string) {
+  const { tokens } = await oauth2Client.getToken(code);
+  return tokens;
+}

@@ -1,0 +1,133 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { getOrCreateUser } from "@/lib/auth";
+import { generateEmail } from "@/lib/ai/email-generator";
+import { z } from "zod";
+import type { UserPreferences } from "@/types/database";
+
+// Simple in-memory rate limiting (in production, use Redis)
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT = 10; // requests
+const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
+
+function checkRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const userLimit = rateLimitMap.get(userId);
+
+  if (!userLimit || userLimit.resetAt < now) {
+    rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
+    return true;
+  }
+
+  if (userLimit.count >= RATE_LIMIT) {
+    return false;
+  }
+
+  userLimit.count++;
+  return true;
+}
+
+const generateEmailSchema = z.object({
+  contactId: z.string().uuid(),
+  stepNumber: z.number().int().min(0).default(0),
+  feedback: z.string().optional(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const { userId: clerkId } = await auth();
+    if (!clerkId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await getOrCreateUser();
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Check rate limit
+    if (!checkRateLimit(user.id)) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait a minute before generating more emails." },
+        { status: 429 }
+      );
+    }
+
+    const body = await request.json();
+    const validationResult = generateEmailSchema.safeParse(body);
+
+    if (!validationResult.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validationResult.error.issues },
+        { status: 400 }
+      );
+    }
+
+    const { contactId, stepNumber, feedback } = validationResult.data;
+
+    // Fetch contact with context flags
+    const { data: contact, error: contactError } = await supabaseAdmin
+      .from("contacts")
+      .select("*, context_flags(*)")
+      .eq("id", contactId)
+      .eq("user_id", user.id)
+      .single();
+
+    if (contactError || !contact) {
+      return NextResponse.json({ error: "Contact not found" }, { status: 404 });
+    }
+
+    // Fetch previous emails if this is a follow-up
+    let previousEmails: { subject: string; body: string }[] = [];
+    if (stepNumber > 0) {
+      const { data: emails } = await supabaseAdmin
+        .from("emails")
+        .select("subject, body_final, body_draft")
+        .eq("contact_id", contactId)
+        .eq("user_id", user.id)
+        .lt("step_number", stepNumber)
+        .order("step_number", { ascending: true });
+
+      if (emails) {
+        previousEmails = emails.map((email) => ({
+          subject: email.subject,
+          body: email.body_final || email.body_draft,
+        }));
+      }
+    }
+
+    // Generate the email
+    const userPreferences = (user.preferences as UserPreferences) || {
+      school: "",
+      graduation_year: "",
+      major: "",
+      background_summary: "",
+      default_follow_up_delay: 5,
+      max_follow_ups: 2,
+    };
+
+    const generatedEmail = await generateEmail({
+      contact,
+      contextFlags: contact.context_flags || [],
+      userPreferences,
+      userName: user.full_name || "Student",
+      stepNumber,
+      previousEmails,
+      feedback,
+    });
+
+    return NextResponse.json({
+      subject: generatedEmail.subject,
+      body: generatedEmail.body,
+      contactId,
+      stepNumber,
+    });
+  } catch (error) {
+    console.error("Error generating email:", error);
+    return NextResponse.json(
+      { error: "Failed to generate email" },
+      { status: 500 }
+    );
+  }
+}

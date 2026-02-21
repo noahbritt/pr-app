@@ -1,0 +1,274 @@
+import { inngest } from "./client";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { sendEmail, checkForReplies } from "@/lib/gmail/client";
+import type { User, UserPreferences } from "@/types/database";
+
+// Send pre-approved follow-up emails
+export const sendScheduledFollowUps = inngest.createFunction(
+  { id: "send-scheduled-followups", name: "Send Scheduled Follow-ups" },
+  { cron: "*/10 * * * *" }, // Run every 10 minutes
+  async ({ step }) => {
+    // Find approved emails that are due to be sent
+    const emailsToSend = await step.run("find-due-emails", async () => {
+      const now = new Date().toISOString();
+
+      const { data, error } = await supabaseAdmin
+        .from("emails")
+        .select(`
+          *,
+          sequence:sequences(*),
+          contact:contacts(*)
+        `)
+        .eq("status", "approved")
+        .lte("scheduled_send_at", now)
+        .order("scheduled_send_at", { ascending: true });
+
+      if (error) {
+        console.error("Error fetching scheduled emails:", error);
+        return [];
+      }
+
+      return data || [];
+    });
+
+    let sent = 0;
+    let skipped = 0;
+
+    for (const email of emailsToSend) {
+      const result = await step.run(`process-email-${email.id}`, async () => {
+        // Check if sequence is still active
+        if (email.sequence.status !== "active") {
+          return { action: "skip", reason: "sequence_not_active" };
+        }
+
+        // Get user
+        const { data: user } = await supabaseAdmin
+          .from("users")
+          .select("*")
+          .eq("id", email.user_id)
+          .single();
+
+        if (!user || !user.google_access_token) {
+          return { action: "skip", reason: "no_gmail_connection" };
+        }
+
+        // Check for reply before sending
+        if (email.gmail_thread_id) {
+          try {
+            // Get the last sent email in this sequence to check for replies after it
+            const { data: lastSentEmail } = await supabaseAdmin
+              .from("emails")
+              .select("gmail_message_id")
+              .eq("sequence_id", email.sequence_id)
+              .eq("status", "sent")
+              .order("step_number", { ascending: false })
+              .limit(1)
+              .single();
+
+            if (lastSentEmail?.gmail_message_id) {
+              const hasReply = await checkForReplies(
+                user as User,
+                email.gmail_thread_id,
+                lastSentEmail.gmail_message_id
+              );
+
+              if (hasReply) {
+                // Reply detected! Stop the sequence
+                await supabaseAdmin
+                  .from("sequences")
+                  .update({ status: "completed" })
+                  .eq("id", email.sequence_id);
+
+                await supabaseAdmin
+                  .from("contacts")
+                  .update({ status: "replied" })
+                  .eq("id", email.contact_id);
+
+                // Mark all pending emails as cancelled
+                await supabaseAdmin
+                  .from("emails")
+                  .update({ status: "reply_detected" })
+                  .eq("sequence_id", email.sequence_id)
+                  .eq("status", "approved");
+
+                return { action: "skip", reason: "reply_detected" };
+              }
+            }
+          } catch (error) {
+            console.error("Error checking for replies:", error);
+            // Continue with sending if reply check fails
+          }
+        }
+
+        // Send the email
+        try {
+          const preferences = user.preferences as UserPreferences | null;
+          const signature = preferences?.email_signature;
+
+          const result = await sendEmail(user as User, {
+            to: email.contact.email,
+            subject: email.subject,
+            body: email.body_final || email.body_draft,
+            signature,
+            threadId: email.gmail_thread_id,
+          });
+
+          // Update email as sent
+          await supabaseAdmin
+            .from("emails")
+            .update({
+              status: "sent",
+              actual_sent_at: new Date().toISOString(),
+              gmail_message_id: result.messageId,
+              gmail_thread_id: result.threadId,
+            })
+            .eq("id", email.id);
+
+          // Update sequence current step
+          await supabaseAdmin
+            .from("sequences")
+            .update({ current_step: email.step_number })
+            .eq("id", email.sequence_id);
+
+          // Update contact status
+          await supabaseAdmin
+            .from("contacts")
+            .update({ status: "follow_up_sent" })
+            .eq("id", email.contact_id);
+
+          // Check if this was the last follow-up
+          if (email.step_number >= email.sequence.max_follow_ups) {
+            await supabaseAdmin
+              .from("sequences")
+              .update({ status: "completed" })
+              .eq("id", email.sequence_id);
+          }
+
+          return { action: "sent" };
+        } catch (error) {
+          console.error("Error sending email:", error);
+          return { action: "error", reason: "send_failed" };
+        }
+      });
+
+      if (result.action === "sent") {
+        sent++;
+      } else {
+        skipped++;
+      }
+    }
+
+    return { processed: emailsToSend.length, sent, skipped };
+  }
+);
+
+// Check for email replies (runs more frequently)
+export const checkReplies = inngest.createFunction(
+  { id: "check-replies", name: "Check for Replies" },
+  { cron: "*/15 * * * *" }, // Run every 15 minutes
+  async ({ step }) => {
+    // Find active sequences to check for replies
+    const sequences = await step.run("find-active-sequences", async () => {
+      const { data, error } = await supabaseAdmin
+        .from("sequences")
+        .select(`
+          *,
+          emails(id, gmail_thread_id, gmail_message_id, status, step_number)
+        `)
+        .eq("status", "active");
+
+      if (error) {
+        console.error("Error fetching sequences:", error);
+        return [];
+      }
+
+      return data || [];
+    });
+
+    let repliesFound = 0;
+
+    for (const sequence of sequences) {
+      const hasReply = await step.run(`check-sequence-${sequence.id}`, async () => {
+        // Get the last sent email
+        const sentEmails = sequence.emails
+          .filter((e: { status: string }) => e.status === "sent")
+          .sort((a: { step_number: number }, b: { step_number: number }) => b.step_number - a.step_number);
+
+        if (sentEmails.length === 0) return false;
+
+        const lastSentEmail = sentEmails[0];
+        if (!lastSentEmail.gmail_thread_id || !lastSentEmail.gmail_message_id) {
+          return false;
+        }
+
+        // Get user
+        const { data: user } = await supabaseAdmin
+          .from("users")
+          .select("*")
+          .eq("id", sequence.user_id)
+          .single();
+
+        if (!user || !user.google_access_token) return false;
+
+        try {
+          return await checkForReplies(
+            user as User,
+            lastSentEmail.gmail_thread_id,
+            lastSentEmail.gmail_message_id
+          );
+        } catch (error) {
+          console.error("Error checking replies:", error);
+          return false;
+        }
+      });
+
+      if (hasReply) {
+        await step.run(`handle-reply-${sequence.id}`, async () => {
+          // Update sequence
+          await supabaseAdmin
+            .from("sequences")
+            .update({ status: "completed" })
+            .eq("id", sequence.id);
+
+          // Update contact
+          await supabaseAdmin
+            .from("contacts")
+            .update({ status: "replied" })
+            .eq("id", sequence.contact_id);
+
+          // Cancel any pending approved emails
+          await supabaseAdmin
+            .from("emails")
+            .update({ status: "reply_detected" })
+            .eq("sequence_id", sequence.id)
+            .eq("status", "approved");
+
+          repliesFound++;
+        });
+      }
+    }
+
+    return { sequencesChecked: sequences.length, repliesFound };
+  }
+);
+
+// Legacy function - keeping for backwards compatibility
+export const checkFollowUps = inngest.createFunction(
+  { id: "check-followups", name: "Check for Follow-ups (Legacy)" },
+  { cron: "0 9 * * *" }, // Run daily at 9 AM
+  async () => {
+    // This is now handled by sendScheduledFollowUps
+    // Keeping this function in case there are old-style sequences
+    return { message: "Replaced by sendScheduledFollowUps" };
+  }
+);
+
+// Legacy function
+export const scheduleFollowUp = inngest.createFunction(
+  { id: "schedule-followup", name: "Schedule Follow-up (Legacy)" },
+  { event: "email/sent" },
+  async () => {
+    // This is now handled by pre-approved emails in the sequence
+    return { message: "Replaced by pre-approved email system" };
+  }
+);

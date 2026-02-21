@@ -1,0 +1,252 @@
+"use client";
+
+import { format, formatDistanceToNow, isPast } from "date-fns";
+import {
+  Check,
+  Clock,
+  Send,
+  Mail,
+  MessageSquare,
+  XCircle,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface Email {
+  id: string;
+  step_number: number;
+  subject: string;
+  body_draft: string;
+  body_final: string | null;
+  status: string;
+  scheduled_send_at: string | null;
+  actual_sent_at: string | null;
+  created_at: string;
+}
+
+interface EmailTimelineProps {
+  emails: Email[];
+  contactFirstName: string;
+}
+
+const statusConfig: Record<string, {
+  label: string;
+  color: string;
+  icon: React.ElementType;
+  bgColor: string;
+}> = {
+  sent: {
+    label: "Sent",
+    color: "text-green-600",
+    icon: Check,
+    bgColor: "bg-green-100",
+  },
+  approved: {
+    label: "Scheduled",
+    color: "text-blue-600",
+    icon: Clock,
+    bgColor: "bg-blue-100",
+  },
+  draft: {
+    label: "Draft",
+    color: "text-gray-600",
+    icon: Mail,
+    bgColor: "bg-gray-100",
+  },
+  reply_detected: {
+    label: "Reply Received",
+    color: "text-purple-600",
+    icon: MessageSquare,
+    bgColor: "bg-purple-100",
+  },
+  generating: {
+    label: "Generating",
+    color: "text-yellow-600",
+    icon: Clock,
+    bgColor: "bg-yellow-100",
+  },
+};
+
+function EmailCard({ email, contactFirstName }: { email: Email; contactFirstName: string }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const config = statusConfig[email.status] || statusConfig.draft;
+  const Icon = config.icon;
+
+  const getStepLabel = (step: number) => {
+    if (step === 0) return "Initial Email";
+    return `Follow-up #${step}`;
+  };
+
+  const getTimeLabel = () => {
+    if (email.actual_sent_at) {
+      const date = new Date(email.actual_sent_at);
+      return `Sent ${format(date, "MMM d, yyyy 'at' h:mm a")}`;
+    }
+    if (email.scheduled_send_at) {
+      const date = new Date(email.scheduled_send_at);
+      if (isPast(date)) {
+        return `Sending soon...`;
+      }
+      return `Scheduled for ${format(date, "MMM d, yyyy")} (${formatDistanceToNow(date, { addSuffix: true })})`;
+    }
+    return `Created ${format(new Date(email.created_at), "MMM d, yyyy")}`;
+  };
+
+  const body = email.body_final || email.body_draft;
+
+  return (
+    <div className="relative pl-8">
+      {/* Timeline dot */}
+      <div
+        className={cn(
+          "absolute left-0 top-2 h-4 w-4 rounded-full border-2 border-white shadow",
+          config.bgColor
+        )}
+      >
+        <Icon className={cn("h-2.5 w-2.5 absolute top-0.5 left-0.5", config.color)} />
+      </div>
+
+      <div className="rounded-lg border bg-white p-4 shadow-sm">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant="outline" className="font-normal">
+                {getStepLabel(email.step_number)}
+              </Badge>
+              <Badge className={cn(config.bgColor, config.color, "border-0")}>
+                <Icon className="mr-1 h-3 w-3" />
+                {config.label}
+              </Badge>
+            </div>
+            <p className="mt-2 font-medium text-gray-900 truncate">
+              {email.subject}
+            </p>
+            <p className="text-sm text-gray-500 mt-1">{getTimeLabel()}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            {isExpanded ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+
+        {isExpanded && (
+          <div className="mt-4 pt-4 border-t">
+            <p className="text-sm text-gray-500 mb-2">Message:</p>
+            <div className="bg-gray-50 rounded-md p-3 text-sm text-gray-700 whitespace-pre-wrap font-mono">
+              {body}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) {
+  if (!emails || emails.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5" />
+            Email History
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-6">
+            <Mail className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+            <p className="text-gray-500">No emails yet</p>
+            <p className="text-sm text-gray-400 mt-1">
+              Start a sequence to begin reaching out to {contactFirstName}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Sort emails: sent first (by date), then scheduled (by scheduled date)
+  const sortedEmails = [...emails].sort((a, b) => {
+    // Sent emails come first, sorted by actual_sent_at
+    if (a.status === "sent" && b.status === "sent") {
+      return new Date(a.actual_sent_at!).getTime() - new Date(b.actual_sent_at!).getTime();
+    }
+    if (a.status === "sent") return -1;
+    if (b.status === "sent") return 1;
+
+    // Then scheduled emails by scheduled_send_at
+    if (a.scheduled_send_at && b.scheduled_send_at) {
+      return new Date(a.scheduled_send_at).getTime() - new Date(b.scheduled_send_at).getTime();
+    }
+
+    // Fall back to step number
+    return a.step_number - b.step_number;
+  });
+
+  const sentCount = emails.filter((e) => e.status === "sent").length;
+  const scheduledCount = emails.filter((e) => e.status === "approved").length;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5" />
+            Email History
+          </CardTitle>
+          <div className="flex items-center gap-2 text-sm">
+            {sentCount > 0 && (
+              <Badge variant="secondary" className="bg-green-100 text-green-700">
+                {sentCount} sent
+              </Badge>
+            )}
+            {scheduledCount > 0 && (
+              <Badge variant="secondary" className="bg-blue-100 text-blue-700">
+                {scheduledCount} scheduled
+              </Badge>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {/* Timeline */}
+        <div className="relative">
+          {/* Timeline line */}
+          <div className="absolute left-2 top-2 bottom-2 w-px bg-gray-200" />
+
+          {/* Email cards */}
+          <div className="space-y-4">
+            {sortedEmails.map((email) => (
+              <EmailCard
+                key={email.id}
+                email={email}
+                contactFirstName={contactFirstName}
+              />
+            ))}
+          </div>
+        </div>
+
+        {scheduledCount > 0 && (
+          <div className="mt-6 p-3 bg-blue-50 rounded-lg border border-blue-100">
+            <p className="text-sm text-blue-700">
+              <Clock className="inline h-4 w-4 mr-1 -mt-0.5" />
+              {scheduledCount} follow-up{scheduledCount > 1 ? "s" : ""} will send automatically unless {contactFirstName} replies.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

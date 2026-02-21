@@ -1,0 +1,179 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type { Contact, ContextFlag, UserPreferences, GeneratedEmail } from "@/types/database";
+
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY!,
+});
+
+const SYSTEM_PROMPT = `You are an expert at writing networking emails for college students trying to break into investment banking.
+
+FOR INITIAL OUTREACH EMAILS:
+- Keep it to 4-6 sentences maximum
+- Open with something specific showing you researched this person (recent deal, shared background, mutual connection)
+- Be natural and human-sounding — never generic or templated
+- Respectful of the recipient's time
+- Professional but not stiff — the tone of a sharp, well-prepared student
+- End with a specific, easy-to-say-yes-to ask: suggest a 15-minute call in a specific week
+
+FOR FOLLOW-UP EMAILS:
+- Keep it to 2-3 sentences MAXIMUM — much shorter than the initial email
+- Assume they missed your email because they're busy (they are bankers after all)
+- Do NOT be apologetic or self-deprecating
+- Do NOT repeat your entire pitch — they can scroll down to see the original
+- Be politely persistent without being pushy
+- Add ONE new element: a timely reference (recent deal, news), updated availability, or brief new angle
+- The tone should be casual and confident, like "bringing this back to the top of your inbox"
+- Keep the same subject line with "Re:" prefix for threading
+
+FOLLOW-UP EXAMPLES OF GOOD TONE:
+- "Wanted to bump this up — I'm sure things have been hectic with [recent deal/busy season]. Still very interested in hearing your perspective on [specific topic]. Happy to work around your schedule if you have 15 minutes this week or next."
+- "Following up on my note below. I noticed [firm] just announced [news] — would love to hear how that's impacting the team. Let me know if you have time for a quick call."
+
+Never use these phrases: 'pick your brain', 'I'd love to chat', 'at your convenience', 'I know you're busy', 'just checking in', 'hope this finds you well'. These are overused in banking networking.
+
+GREETING RULES:
+- For initial emails: ALWAYS start with "Hi [First Name]," on its own line
+- For first follow-up: Start with "Hi [First Name]," OR jump straight into the follow-up (50/50 chance either works)
+- For second/final follow-up: Usually skip the greeting and jump straight to the message
+
+Return your response as valid JSON with exactly two fields:
+- "subject": the email subject line (for follow-ups, use "Re: [original subject]")
+- "body": the email body (include the greeting for initial emails, no signature needed)
+
+Do not include any text outside of the JSON object.`;
+
+interface GenerateEmailParams {
+  contact: Contact;
+  contextFlags: ContextFlag[];
+  userPreferences: UserPreferences;
+  userName: string;
+  stepNumber: number;
+  previousEmails?: { subject: string; body: string }[];
+  feedback?: string;
+}
+
+export async function generateEmail(
+  params: GenerateEmailParams
+): Promise<GeneratedEmail> {
+  const {
+    contact,
+    contextFlags,
+    userPreferences,
+    userName,
+    stepNumber,
+    previousEmails,
+    feedback,
+  } = params;
+
+  // Build the context flags string
+  const flagsDescription = contextFlags
+    .map((flag) => `- ${flag.flag_type.replace("_", " ")}: ${flag.flag_value}`)
+    .join("\n");
+
+  // Build the previous emails context for follow-ups
+  let previousEmailsContext = "";
+  if (previousEmails && previousEmails.length > 0) {
+    previousEmailsContext = `\n\nPrevious emails in this thread:\n${previousEmails
+      .map(
+        (email, index) =>
+          `--- Email ${index + 1} ---\nSubject: ${email.subject}\n\n${email.body}`
+      )
+      .join("\n\n")}`;
+  }
+
+  // Build the user prompt
+  const emailType =
+    stepNumber === 0 ? "initial outreach" : `follow-up #${stepNumber}`;
+
+  let userPrompt = `Generate a ${emailType} email from ${userName} to ${contact.first_name} ${contact.last_name}.
+
+Sender context:
+- School: ${userPreferences.school || "Not specified"}
+- Year: ${userPreferences.graduation_year || "Not specified"}
+- Major: ${userPreferences.major || "Not specified"}
+- Background: ${userPreferences.background_summary || "College student interested in investment banking"}
+
+Recipient context:
+- Name: ${contact.first_name} ${contact.last_name}
+- Title: ${contact.title} at ${contact.firm}${contact.group_name ? `, ${contact.group_name}` : ""}
+- School: ${contact.school || "Unknown"}`;
+
+  if (flagsDescription) {
+    userPrompt += `\n\nPersonalization flags:\n${flagsDescription}`;
+  } else {
+    userPrompt += `\n\nNo specific personalization flags provided. Write a compelling but generic outreach that focuses on the recipient's firm and role.`;
+  }
+
+  if (previousEmailsContext) {
+    userPrompt += previousEmailsContext;
+    userPrompt += `\n\nThis is follow-up #${stepNumber}. The recipient has not responded to previous emails. IMPORTANT: This should read clearly as a follow-up, not a new email. Keep it SHORT (2-3 sentences max).`;
+
+    if (stepNumber === 1) {
+      userPrompt += `
+
+First follow-up guidelines:
+- Start with a brief acknowledgment that you're following up (e.g., "Wanted to bump this up..." or "Following up on my note below...")
+- Assume they're busy, not ignoring you
+- Add ONE new element: mention something timely about their firm, a recent deal, or updated availability
+- Keep the same thread subject with "Re:" prefix
+- Do NOT restate your entire background or ask — they can see the original email below`;
+    } else if (stepNumber === 2) {
+      userPrompt += `
+
+Second follow-up guidelines:
+- Even shorter than the first follow-up (2 sentences ideal)
+- Reference that you reached out previously without being repetitive
+- Add a fresh angle: new firm news, industry development, or simply that you're still interested
+- Maintain confident but respectful tone
+- This is typically the last follow-up before moving on, so make it count`;
+    } else {
+      userPrompt += `
+
+Final follow-up guidelines:
+- Keep it to 1-2 sentences
+- Gracefully close the loop: "I know you're slammed, so I'll leave it here, but would still welcome the chance to connect down the road."
+- Leave the door open for future connection without being desperate
+- This is your last email to this person — be memorable but brief`;
+    }
+  }
+
+  if (feedback) {
+    userPrompt += `\n\nThe user provided this feedback for regeneration: "${feedback}". Please incorporate this feedback into your new draft.`;
+  }
+
+  userPrompt += `\n\nGenerate the email subject line and body. Return as JSON: { "subject": "...", "body": "..." }`;
+
+  const response = await anthropic.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 1024,
+    system: SYSTEM_PROMPT,
+    messages: [
+      {
+        role: "user",
+        content: userPrompt,
+      },
+    ],
+  });
+
+  // Extract the text content from the response
+  const textContent = response.content.find((block) => block.type === "text");
+  if (!textContent || textContent.type !== "text") {
+    throw new Error("No text content in AI response");
+  }
+
+  // Parse the JSON response
+  try {
+    const parsed = JSON.parse(textContent.text);
+    if (!parsed.subject || !parsed.body) {
+      throw new Error("Invalid response structure");
+    }
+    return {
+      subject: parsed.subject,
+      body: parsed.body,
+    };
+  } catch {
+    // If parsing fails, try to extract subject and body from the text
+    console.error("Failed to parse AI response as JSON:", textContent.text);
+    throw new Error("Failed to parse AI response");
+  }
+}
