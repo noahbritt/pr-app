@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -43,14 +42,15 @@ type ContactFormValues = z.infer<typeof contactSchema>;
 interface AddContactDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onContactCreated?: () => void;
 }
 
 export function AddContactDialog({
   open,
   onOpenChange,
+  onContactCreated,
 }: AddContactDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
@@ -84,7 +84,7 @@ export function AddContactDialog({
       toast.success("Contact created successfully");
       form.reset();
       onOpenChange(false);
-      router.refresh();
+      onContactCreated?.();
     } catch (error) {
       console.error("Error creating contact:", error);
       toast.error(

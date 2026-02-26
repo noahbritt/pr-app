@@ -14,7 +14,7 @@ import {
 import { AddContactDialog } from "./add-contact-dialog";
 import { useRouter, useSearchParams } from "next/navigation";
 
-export function ContactsHeader() {
+export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => void }) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -89,6 +89,7 @@ export function ContactsHeader() {
       <AddContactDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
+        onContactCreated={onContactCreated}
       />
     </>
   );
