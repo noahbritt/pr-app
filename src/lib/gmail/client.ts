@@ -2,11 +2,13 @@ import { google } from "googleapis";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { User } from "@/types/database";
 
-const oauth2Client = new google.auth.OAuth2(
-  process.env.GOOGLE_CLIENT_ID,
-  process.env.GOOGLE_CLIENT_SECRET,
-  `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/google/callback`
-);
+function getOAuth2Client() {
+  return new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/google/callback`
+  );
+}
 
 // Get the Gmail client for a user
 export async function getGmailClient(user: User) {
@@ -14,13 +16,14 @@ export async function getGmailClient(user: User) {
     throw new Error("User has not connected Gmail");
   }
 
-  oauth2Client.setCredentials({
+  const client = getOAuth2Client();
+  client.setCredentials({
     access_token: user.google_access_token,
     refresh_token: user.google_refresh_token || undefined,
   });
 
   // Set up token refresh handler
-  oauth2Client.on("tokens", async (tokens) => {
+  client.on("tokens", async (tokens) => {
     if (tokens.access_token) {
       await supabaseAdmin
         .from("users")
@@ -34,7 +37,7 @@ export async function getGmailClient(user: User) {
     }
   });
 
-  return google.gmail({ version: "v1", auth: oauth2Client });
+  return google.gmail({ version: "v1", auth: client });
 }
 
 // Create the email content in RFC 2822 format
@@ -167,6 +170,7 @@ export function getGoogleAuthUrl(state: string): string {
     "https://www.googleapis.com/auth/userinfo.email",
   ];
 
+  const oauth2Client = getOAuth2Client();
   return oauth2Client.generateAuthUrl({
     access_type: "offline",
     scope: scopes,
@@ -177,6 +181,7 @@ export function getGoogleAuthUrl(state: string): string {
 
 // Exchange auth code for tokens
 export async function exchangeCodeForTokens(code: string) {
+  const oauth2Client = getOAuth2Client();
   const { tokens } = await oauth2Client.getToken(code);
   return tokens;
 }
