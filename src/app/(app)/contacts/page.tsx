@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { Suspense, useState, useCallback } from "react";
 import { ContactsList } from "@/components/contacts/contacts-list";
 import { ContactsHeader } from "@/components/contacts/contacts-header";
 
-export default function ContactsPage() {
+function ContactsPageContent() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const handleContactCreated = useCallback(() => {
@@ -16,5 +16,13 @@ export default function ContactsPage() {
       <ContactsHeader onContactCreated={handleContactCreated} />
       <ContactsList key={refreshKey} />
     </div>
+  );
+}
+
+export default function ContactsPage() {
+  return (
+    <Suspense fallback={<div className="py-12 text-center text-gray-500">Loading contacts...</div>}>
+      <ContactsPageContent />
+    </Suspense>
   );
 }
