@@ -128,7 +128,8 @@ export async function getThreadMessages(user: User, threadId: string) {
   const response = await gmail.users.threads.get({
     userId: "me",
     id: threadId,
-    format: "full",
+    format: "metadata",
+    metadataHeaders: ["From"],
   });
 
   return response.data.messages || [];
@@ -166,7 +167,7 @@ export async function checkForReplies(
 export function getGoogleAuthUrl(state: string): string {
   const scopes = [
     "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.metadata",
     "https://www.googleapis.com/auth/userinfo.email",
   ];
 
