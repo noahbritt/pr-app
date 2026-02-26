@@ -5,6 +5,7 @@ import { getOrCreateUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/gmail/client";
 import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
 import { z } from "zod";
+import { addBusinessDays, isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
 import type { UserPreferences } from "@/types/database";
 
 const startSequenceSchema = z.object({
@@ -16,6 +17,7 @@ const startSequenceSchema = z.object({
       stepNumber: z.number().int().min(0),
       subject: z.string().min(1),
       body: z.string().min(1),
+      scheduledSendAt: z.string().datetime().optional(),
     })
   ).min(1),
 });
@@ -196,11 +198,28 @@ export async function POST(request: NextRequest) {
     // Save follow-up emails as "approved" (ready to auto-send)
     const followUpEmails = emails.filter((e) => e.stepNumber > 0);
     for (const email of followUpEmails) {
-      // Calculate scheduled send time
-      const scheduledDate = new Date();
-      scheduledDate.setDate(
-        scheduledDate.getDate() + followUpDelayDays * email.stepNumber
-      );
+      let scheduledDate: Date;
+
+      if (email.scheduledSendAt) {
+        // Use client-provided date (computed with business days in user's timezone)
+        scheduledDate = new Date(email.scheduledSendAt);
+      } else {
+        // Fallback: server-side business day calculation
+        scheduledDate = addBusinessDays(new Date(), followUpDelayDays * email.stepNumber);
+        scheduledDate = setHours(scheduledDate, 9);
+        scheduledDate = setMinutes(scheduledDate, 0);
+        scheduledDate.setSeconds(0, 0);
+      }
+
+      // Weekend safety check: push to Monday if it lands on a weekend
+      if (isWeekend(scheduledDate)) {
+        const hour = scheduledDate.getHours();
+        const minute = scheduledDate.getMinutes();
+        scheduledDate = nextMonday(scheduledDate);
+        scheduledDate = setHours(scheduledDate, hour);
+        scheduledDate = setMinutes(scheduledDate, minute);
+        scheduledDate.setSeconds(0, 0);
+      }
 
       await supabaseAdmin.from("emails").insert({
         sequence_id: sequence.id,

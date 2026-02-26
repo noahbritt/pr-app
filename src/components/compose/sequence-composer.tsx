@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { format } from "date-fns";
+import { format, addBusinessDays } from "date-fns";
+import { calculateFollowUpDate, generateTimeOptions, isRecommendedTime } from "@/lib/scheduling";
 import {
   ArrowLeft,
   ArrowRight,
@@ -78,7 +79,11 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
   const [followUpDelay, setFollowUpDelay] = useState(5);
   const [maxFollowUps, setMaxFollowUps] = useState(2);
+  const [sendHour, setSendHour] = useState(9);
+  const [sendMinute, setSendMinute] = useState(0);
   const [activeTab, setActiveTab] = useState("0");
+
+  const timeOptions = generateTimeOptions();
 
   // Track if we're in resume mode (paused sequence exists)
   const [existingSequence, setExistingSequence] = useState<ExistingSequence | null>(null);
@@ -290,6 +295,9 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             stepNumber: index,
             subject: email.subject,
             body: email.body,
+            scheduledSendAt: index > 0
+              ? calculateFollowUpDate(new Date(), followUpDelay * index, sendHour, sendMinute).toISOString()
+              : undefined,
           })),
         }),
       });
@@ -419,8 +427,8 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   <span className="font-medium">{pendingEmails.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Days between emails</span>
-                  <span className="font-medium">{existingSequence.follow_up_delay_days} days</span>
+                  <span className="text-gray-500">Business days between emails</span>
+                  <span className="font-medium">{existingSequence.follow_up_delay_days} business days</span>
                 </div>
               </CardContent>
             </Card>
@@ -474,7 +482,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                       </div>
                       {email.scheduled_send_at && (
                         <span className="text-sm text-gray-500">
-                          Will send {format(new Date(email.scheduled_send_at), "MMM d, yyyy")}
+                          Will send {format(new Date(email.scheduled_send_at), "EEE, MMM d 'at' h:mm a")}
                         </span>
                       )}
                     </div>
@@ -611,7 +619,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Days between emails</Label>
+                <Label>Business days between emails</Label>
                 <Select
                   value={followUpDelay.toString()}
                   onValueChange={(v) => setFollowUpDelay(parseInt(v))}
@@ -622,11 +630,41 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   <SelectContent>
                     {[3, 4, 5, 6, 7, 10, 14].map((days) => (
                       <SelectItem key={days} value={days.toString()}>
-                        {days} days
+                        {days} business days
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Send time</Label>
+                <Select
+                  value={`${sendHour.toString().padStart(2, "0")}:${sendMinute.toString().padStart(2, "0")}`}
+                  onValueChange={(v) => {
+                    const [h, m] = v.split(":").map(Number);
+                    setSendHour(h);
+                    setSendMinute(m);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {timeOptions.map((opt) => (
+                      <SelectItem
+                        key={opt.value}
+                        value={opt.value}
+                        className={opt.recommended ? "bg-green-50 text-green-900" : ""}
+                      >
+                        {opt.label}{opt.recommended ? " — Recommended" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-gray-500">
+                  Times between 9 AM – 5 PM are recommended for professional emails
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -654,7 +692,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                 <p className="font-medium">How it works:</p>
                 <ul className="list-disc list-inside space-y-1 text-gray-500">
                   <li>Initial email sends immediately</li>
-                  <li>Follow-ups send automatically after {followUpDelay} days</li>
+                  <li>Follow-ups send every {followUpDelay} business days (Mon–Fri only)</li>
                   <li>Sequence stops if they reply</li>
                 </ul>
               </div>
@@ -729,7 +767,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                             {stepNumber > 0 && (
                               <Badge variant="outline" className="text-gray-500">
                                 <Clock className="mr-1 h-3 w-3" />
-                                Sends {followUpDelay * stepNumber} days after initial
+                                Sends {format(
+                                  calculateFollowUpDate(new Date(), followUpDelay * stepNumber, sendHour, sendMinute),
+                                  "EEE, MMM d 'at' h:mm a"
+                                )}
                               </Badge>
                             )}
                           </div>
@@ -841,7 +882,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               </p>
               <p className="text-sm text-gray-500">
                 Initial email will send immediately. Follow-ups will auto-send
-                every {followUpDelay} days unless they reply.
+                every {followUpDelay} business days (Mon–Fri) unless they reply.
               </p>
             </div>
             <Button

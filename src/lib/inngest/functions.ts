@@ -1,6 +1,7 @@
 import { inngest } from "./client";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendEmail, checkForReplies } from "@/lib/gmail/client";
+import { isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
 import type { User, UserPreferences } from "@/types/database";
 
 // Send pre-approved follow-up emails
@@ -39,6 +40,24 @@ export const sendScheduledFollowUps = inngest.createFunction(
         // Check if sequence is still active
         if (email.sequence.status !== "active") {
           return { action: "skip", reason: "sequence_not_active" };
+        }
+
+        // Weekend guard: reschedule to Monday instead of sending on weekends
+        const now = new Date();
+        if (isWeekend(now)) {
+          const hour = new Date(email.scheduled_send_at).getHours();
+          const minute = new Date(email.scheduled_send_at).getMinutes();
+          let mondayDate = nextMonday(now);
+          mondayDate = setHours(mondayDate, hour || 9);
+          mondayDate = setMinutes(mondayDate, minute || 0);
+          mondayDate.setSeconds(0, 0);
+
+          await supabaseAdmin
+            .from("emails")
+            .update({ scheduled_send_at: mondayDate.toISOString() })
+            .eq("id", email.id);
+
+          return { action: "skip", reason: "rescheduled_to_monday" };
         }
 
         // Get user

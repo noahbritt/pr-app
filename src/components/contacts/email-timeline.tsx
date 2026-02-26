@@ -92,7 +92,7 @@ function EmailCard({ email, contactFirstName }: { email: Email; contactFirstName
       if (isPast(date)) {
         return `Sending soon...`;
       }
-      return `Scheduled for ${format(date, "MMM d, yyyy")} (${formatDistanceToNow(date, { addSuffix: true })})`;
+      return `Scheduled for ${format(date, "EEE, MMM d 'at' h:mm a")} (${formatDistanceToNow(date, { addSuffix: true })})`;
     }
     return `Created ${format(new Date(email.created_at), "MMM d, yyyy")}`;
   };

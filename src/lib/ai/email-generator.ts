@@ -1,9 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Contact, ContextFlag, UserPreferences, GeneratedEmail } from "@/types/database";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY!,
-});
+let _anthropicClient: Anthropic | null = null;
+
+function getAnthropicClient(): Anthropic {
+  if (!_anthropicClient) {
+    _anthropicClient = new Anthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY!,
+    });
+  }
+  return _anthropicClient;
+}
 
 const SYSTEM_PROMPT = `You are an expert at writing networking emails for college students trying to break into investment banking.
 
@@ -143,7 +150,7 @@ Final follow-up guidelines:
 
   userPrompt += `\n\nGenerate the email subject line and body. Return as JSON: { "subject": "...", "body": "..." }`;
 
-  const response = await anthropic.messages.create({
+  const response = await getAnthropicClient().messages.create({
     model: "claude-sonnet-4-20250514",
     max_tokens: 1024,
     system: SYSTEM_PROMPT,

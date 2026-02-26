@@ -315,7 +315,7 @@ export function SettingsContent() {
                   name="default_follow_up_delay"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Follow-up Delay (days)</FormLabel>
+                      <FormLabel>Follow-up Delay (business days)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -326,7 +326,7 @@ export function SettingsContent() {
                         />
                       </FormControl>
                       <FormDescription>
-                        Days to wait before suggesting a follow-up
+                        Business days (Mon–Fri) to wait between follow-up emails
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
