@@ -44,6 +44,24 @@ interface UserData {
   } | null;
 }
 
+function getGmailErrorMessage(errorCode: string): string {
+  const messages: Record<string, string> = {
+    oauth_access_denied:
+      "Google blocked access. If the app is in testing mode, your email must be added as an approved test user.",
+    missing_state: "OAuth session expired. Please try connecting Gmail again.",
+    invalid_state: "OAuth validation failed. Please try connecting Gmail again.",
+    state_mismatch: "OAuth validation failed. Please try connecting Gmail again.",
+    state_expired: "OAuth session expired. Please try connecting Gmail again.",
+    no_code: "Google did not return an authorization code. Please try again.",
+    no_token: "Google did not return access tokens. Please try again.",
+    user_not_found: "Unable to find your user record. Please refresh and try again.",
+    save_failed: "Connected to Google, but failed to save tokens. Please try again.",
+    callback_failed: "OAuth callback failed. Please try again.",
+  };
+
+  return messages[errorCode] || `Gmail connection failed: ${errorCode}`;
+}
+
 export function OnboardingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -110,7 +128,7 @@ export function OnboardingWizard() {
     }
     const error = searchParams.get("error");
     if (error) {
-      toast.error(`Gmail connection failed: ${error}`);
+      toast.error(getGmailErrorMessage(error), { duration: 8000 });
     }
   }, [searchParams]);
 
@@ -321,6 +339,9 @@ export function OnboardingWizard() {
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
                   CoffeePing sends emails directly from your Gmail account.
+                  Signing in with Google is separate from granting Gmail API
+                  access. If you see Google &quot;Access blocked&quot; (403),
+                  your email may need to be added as an approved test user.
                 </p>
               </div>
 

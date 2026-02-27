@@ -101,8 +101,8 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex h-screen flex-col bg-gray-50">
-      {/* Mobile top bar */}
-      <div className="flex h-14 items-center justify-between border-b bg-white px-4 md:hidden">
+      {/* Mobile/tablet top bar */}
+      <div className="flex h-14 items-center justify-between border-b bg-white px-4 lg:hidden">
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
@@ -125,16 +125,16 @@ export function AppShell({ children }: AppShellProps) {
         <UserButton afterSignOutUrl="/" />
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Desktop sidebar */}
-        <div className="hidden md:flex">
+        <div className="flex flex-1 overflow-hidden">
+          {/* Desktop sidebar */}
+        <div className="hidden lg:flex">
           <Sidebar
             onPauseAll={handlePauseAll}
             isPausing={isPausing}
             activeSequenceCount={activeSequenceCount}
           />
         </div>
-        <main className="flex-1 overflow-auto">
+        <main className="min-w-0 flex-1 overflow-auto">
           <div className="mx-auto max-w-7xl p-4 sm:p-6">{children}</div>
         </main>
       </div>

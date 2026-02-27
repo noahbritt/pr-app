@@ -58,6 +58,24 @@ interface UserData {
   } | null;
 }
 
+function getGmailErrorMessage(errorCode: string): string {
+  const messages: Record<string, string> = {
+    oauth_access_denied:
+      "Google blocked access. If the app is in testing mode, your email must be added as an approved test user in Google Cloud OAuth.",
+    missing_state: "OAuth session expired. Please try connecting Gmail again.",
+    invalid_state: "OAuth validation failed. Please try connecting Gmail again.",
+    state_mismatch: "OAuth validation failed. Please try connecting Gmail again.",
+    state_expired: "OAuth session expired. Please try connecting Gmail again.",
+    no_code: "Google did not return an authorization code. Please try again.",
+    no_token: "Google did not return access tokens. Please try again.",
+    user_not_found: "Unable to find your user record. Please refresh and try again.",
+    save_failed: "Connected to Google, but failed to save tokens. Please try again.",
+    callback_failed: "OAuth callback failed. Please try again.",
+  };
+
+  return messages[errorCode] || `Gmail connection failed: ${errorCode}`;
+}
+
 export function SettingsContent() {
   const searchParams = useSearchParams();
   const [user, setUser] = useState<UserData | null>(null);
@@ -117,7 +135,7 @@ export function SettingsContent() {
       toast.success("Gmail connected successfully!");
     }
     if (error) {
-      toast.error(`Gmail connection failed: ${error}`);
+      toast.error(getGmailErrorMessage(error), { duration: 8000 });
     }
   }, [gmailConnected, error]);
 
@@ -185,7 +203,8 @@ export function SettingsContent() {
             Gmail Connection
           </CardTitle>
           <CardDescription>
-            Connect your Gmail account to send emails directly from CoffeePing
+            Connect your Gmail account to send emails directly from CoffeePing.
+            Signing in with Google is separate from granting Gmail API access.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -205,7 +224,9 @@ export function SettingsContent() {
                 <X className="h-4 w-4 text-red-500" />
                 <AlertDescription>
                   Gmail is not connected. You won&apos;t be able to send emails
-                  until you connect your account.
+                  until you connect your account. If you see Google
+                  &quot;Access blocked&quot; (403), ask us to add your email as
+                  an approved test user in Google Cloud OAuth.
                 </AlertDescription>
               </Alert>
               <Button onClick={handleConnectGmail}>
@@ -243,7 +264,7 @@ export function SettingsContent() {
                 )}
               />
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 md:grid-cols-3">
                 <FormField
                   control={form.control}
                   name="school"
