@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { getGoogleAuthUrl } from "@/lib/gmail/client";
+import { createSignedState } from "@/lib/security/oauth-state";
 
 // GET /api/auth/google - Start OAuth flow
 export async function GET(request: NextRequest) {
@@ -12,10 +13,8 @@ export async function GET(request: NextRequest) {
 
     const from = request.nextUrl.searchParams.get("from") || undefined;
 
-    // Generate OAuth URL with state parameter for security
-    const state = Buffer.from(
-      JSON.stringify({ clerkId, timestamp: Date.now(), from })
-    ).toString("base64");
+    // Generate HMAC-signed OAuth state parameter
+    const state = createSignedState({ clerkId, timestamp: Date.now(), from });
 
     const authUrl = getGoogleAuthUrl(state);
 

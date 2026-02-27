@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Email safety checks
-    const safetyCheck = await checkEmailSafety(user.id, contact.email);
+    const safetyCheck = await checkEmailSafety(user.id, contact.email, contact.id);
     if (!safetyCheck.canSend) {
       await logEmailAudit(user.id, "cancelled", {
         contactId,

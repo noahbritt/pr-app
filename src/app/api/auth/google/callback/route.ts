@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { supabaseAdmin } from "@/lib/supabase/server";
 import { exchangeCodeForTokens } from "@/lib/gmail/client";
-import { getOrCreateUser } from "@/lib/auth";
+import { getOrCreateUser, updateUserGoogleTokens } from "@/lib/auth";
+import { verifyAndDecodeState } from "@/lib/security/oauth-state";
 
 // GET /api/auth/google/callback - Handle OAuth callback
 export async function GET(request: NextRequest) {
@@ -19,16 +19,39 @@ export async function GET(request: NextRequest) {
     const state = searchParams.get("state");
     const error = searchParams.get("error");
 
-    // Parse state to determine redirect target
-    let from: string | undefined;
-    if (state) {
-      try {
-        const stateData = JSON.parse(Buffer.from(state, "base64").toString());
-        from = stateData.from;
-      } catch {
-        // Will be handled below in verification
-      }
+    // State is required — reject if missing
+    if (!state) {
+      return NextResponse.redirect(
+        new URL("/settings?error=missing_state", request.url)
+      );
     }
+
+    // Verify HMAC-signed state and extract payload
+    let from: string | undefined;
+    try {
+      const stateData = verifyAndDecodeState(state);
+      from = stateData.from;
+
+      if (stateData.clerkId !== clerkId) {
+        const redirectBase = stateData.from === "onboarding" ? "/onboarding" : "/settings";
+        return NextResponse.redirect(
+          new URL(`${redirectBase}?error=state_mismatch`, request.url)
+        );
+      }
+
+      // Check if state is not too old (5 minutes)
+      if (Date.now() - stateData.timestamp > 5 * 60 * 1000) {
+        const redirectBase = stateData.from === "onboarding" ? "/onboarding" : "/settings";
+        return NextResponse.redirect(
+          new URL(`${redirectBase}?error=state_expired`, request.url)
+        );
+      }
+    } catch {
+      return NextResponse.redirect(
+        new URL("/settings?error=invalid_state", request.url)
+      );
+    }
+
     const redirectBase = from === "onboarding" ? "/onboarding" : "/settings";
 
     if (error) {
@@ -42,28 +65,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(
         new URL(`${redirectBase}?error=no_code`, request.url)
       );
-    }
-
-    // Verify state
-    if (state) {
-      try {
-        const stateData = JSON.parse(Buffer.from(state, "base64").toString());
-        if (stateData.clerkId !== clerkId) {
-          return NextResponse.redirect(
-            new URL(`${redirectBase}?error=state_mismatch`, request.url)
-          );
-        }
-        // Check if state is not too old (5 minutes)
-        if (Date.now() - stateData.timestamp > 5 * 60 * 1000) {
-          return NextResponse.redirect(
-            new URL(`${redirectBase}?error=state_expired`, request.url)
-          );
-        }
-      } catch {
-        return NextResponse.redirect(
-          new URL(`${redirectBase}?error=invalid_state`, request.url)
-        );
-      }
     }
 
     // Exchange code for tokens
@@ -83,17 +84,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Save tokens to database
-    const { error: updateError } = await supabaseAdmin
-      .from("users")
-      .update({
-        google_access_token: tokens.access_token,
-        google_refresh_token: tokens.refresh_token || user.google_refresh_token,
-      })
-      .eq("id", user.id);
+    // Save tokens to database (encrypted via updateUserGoogleTokens)
+    const saved = await updateUserGoogleTokens(
+      user.id,
+      tokens.access_token,
+      tokens.refresh_token || undefined
+    );
 
-    if (updateError) {
-      console.error("Error saving tokens:", updateError);
+    if (!saved) {
       return NextResponse.redirect(
         new URL(`${redirectBase}?error=save_failed`, request.url)
       );

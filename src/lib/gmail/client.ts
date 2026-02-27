@@ -1,5 +1,6 @@
 import { google } from "googleapis";
-import { supabaseAdmin } from "@/lib/supabase/server";
+import { updateUserGoogleTokens } from "@/lib/auth";
+import { decryptToken } from "@/lib/security/token-encryption";
 import type { User } from "@/types/database";
 
 function getOAuth2Client() {
@@ -18,22 +19,18 @@ export async function getGmailClient(user: User) {
 
   const client = getOAuth2Client();
   client.setCredentials({
-    access_token: user.google_access_token,
-    refresh_token: user.google_refresh_token || undefined,
+    access_token: decryptToken(user.google_access_token),
+    refresh_token: user.google_refresh_token ? decryptToken(user.google_refresh_token) : undefined,
   });
 
-  // Set up token refresh handler
+  // Set up token refresh handler — encrypts via updateUserGoogleTokens
   client.on("tokens", async (tokens) => {
     if (tokens.access_token) {
-      await supabaseAdmin
-        .from("users")
-        .update({
-          google_access_token: tokens.access_token,
-          ...(tokens.refresh_token && {
-            google_refresh_token: tokens.refresh_token,
-          }),
-        })
-        .eq("id", user.id);
+      await updateUserGoogleTokens(
+        user.id,
+        tokens.access_token,
+        tokens.refresh_token || undefined
+      );
     }
   });
 

@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/gmail/client";
+import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
@@ -58,12 +59,56 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Contact not found" }, { status: 404 });
     }
 
+    // Validate recipient email
+    if (!isValidEmail(contact.email)) {
+      return NextResponse.json(
+        { error: "Invalid recipient email address" },
+        { status: 400 }
+      );
+    }
+
+    // Email safety checks (rate limiting + duplicate prevention)
+    const safetyCheck = await checkEmailSafety(user.id, contact.email, contact.id);
+    if (!safetyCheck.canSend) {
+      await logEmailAudit(user.id, "cancelled", {
+        contactId,
+        recipientEmail: contact.email,
+        subject,
+        errorMessage: safetyCheck.reason,
+      });
+      return NextResponse.json(
+        { error: safetyCheck.reason },
+        { status: 429 }
+      );
+    }
+
     // Get user preferences for signature
     const preferences = user.preferences as UserPreferences | null;
     const signature = preferences?.email_signature;
 
-    // Get or create sequence
+    // Verify sequence ownership if sequenceId provided
     let currentSequenceId = sequenceId;
+    if (currentSequenceId) {
+      const { data: ownedSequence, error: seqError } = await supabaseAdmin
+        .from("sequences")
+        .select("id, contact_id")
+        .eq("id", currentSequenceId)
+        .eq("user_id", user.id)
+        .single();
+
+      if (seqError || !ownedSequence) {
+        return NextResponse.json({ error: "Sequence not found" }, { status: 404 });
+      }
+
+      if (ownedSequence.contact_id !== contactId) {
+        return NextResponse.json(
+          { error: "Sequence does not belong to this contact" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Get or create sequence
     if (!currentSequenceId) {
       // Check for existing active sequence
       const { data: existingSequence } = await supabaseAdmin
@@ -117,6 +162,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Log send attempt
+    await logEmailAudit(user.id, "send_attempted", {
+      contactId,
+      recipientEmail: contact.email,
+      subject,
+    });
+
     // Send the email via Gmail API
     let gmailMessageId: string;
     let gmailThreadId: string;
@@ -131,8 +183,20 @@ export async function POST(request: NextRequest) {
       });
       gmailMessageId = result.messageId;
       gmailThreadId = result.threadId;
+
+      await logEmailAudit(user.id, "send_success", {
+        contactId,
+        recipientEmail: contact.email,
+        subject,
+      });
     } catch (gmailError) {
       console.error("Gmail API error:", gmailError);
+      await logEmailAudit(user.id, "send_failed", {
+        contactId,
+        recipientEmail: contact.email,
+        subject,
+        errorMessage: gmailError instanceof Error ? gmailError.message : "Unknown error",
+      });
       return NextResponse.json(
         { error: "Failed to send email. Please check your Gmail connection." },
         { status: 500 }
@@ -174,7 +238,8 @@ export async function POST(request: NextRequest) {
     await supabaseAdmin
       .from("sequences")
       .update({ current_step: stepNumber })
-      .eq("id", currentSequenceId);
+      .eq("id", currentSequenceId)
+      .eq("user_id", user.id);
 
     return NextResponse.json({
       success: true,

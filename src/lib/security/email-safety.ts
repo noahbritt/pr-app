@@ -16,7 +16,8 @@ interface EmailSafetyCheck {
  */
 export async function checkEmailSafety(
   userId: string,
-  recipientEmail: string
+  recipientEmail: string,
+  contactId?: string
 ): Promise<EmailSafetyCheck> {
   const now = new Date();
   const startOfDay = new Date(now);
@@ -59,23 +60,30 @@ export async function checkEmailSafety(
 
   // Check for recent send to same recipient (prevent duplicate sends)
   const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000);
-  const { data: recentToSameRecipient } = await supabaseAdmin
-    .from("emails")
-    .select("id, subject")
+  const { data: matchingContacts } = await supabaseAdmin
+    .from("contacts")
+    .select("id")
     .eq("user_id", userId)
-    .eq("status", "sent")
-    .gte("actual_sent_at", fiveMinutesAgo.toISOString())
-    .limit(1);
+    .eq("email", recipientEmail);
 
-  // Join with contacts to check recipient email
-  if (recentToSameRecipient && recentToSameRecipient.length > 0) {
-    const { data: contact } = await supabaseAdmin
-      .from("contacts")
-      .select("email")
-      .eq("id", recentToSameRecipient[0].id)
-      .single();
+  let contactIds: string[] = [];
+  if (matchingContacts && matchingContacts.length > 0) {
+    contactIds = matchingContacts.map((c) => c.id);
+  } else if (contactId) {
+    // Fallback when email lookup misses due to casing/data inconsistencies
+    contactIds = [contactId];
+  }
 
-    if (contact?.email === recipientEmail) {
+  if (contactIds.length > 0) {
+    const { count: recentSendCount } = await supabaseAdmin
+      .from("emails")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .in("contact_id", contactIds)
+      .eq("status", "sent")
+      .gte("actual_sent_at", fiveMinutesAgo.toISOString());
+
+    if ((recentSendCount || 0) > 0) {
       return {
         canSend: false,
         reason: "An email was recently sent to this contact. Please wait at least 5 minutes.",
