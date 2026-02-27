@@ -140,14 +140,14 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Link href="/contacts">
             <Button variant="ghost" size="icon">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <Avatar className="h-14 w-14">
+          <Avatar className="h-12 w-12 sm:h-14 sm:w-14">
             <AvatarFallback className="bg-amber-100 text-amber-700 text-xl">
               {contact.first_name[0]}
               {contact.last_name[0]}
@@ -160,13 +160,13 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
             <p className="text-gray-500">{contact.email}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setIsEditDialogOpen(true)}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button variant="outline" onClick={() => setIsEditDialogOpen(true)} className="w-full sm:w-auto">
             <Edit className="mr-2 h-4 w-4" />
             Edit
           </Button>
-          <Link href={`/compose/${contact.id}`}>
-            <Button className="bg-amber-600 hover:bg-amber-700">
+          <Link href={`/compose/${contact.id}`} className="block">
+            <Button className="w-full bg-amber-600 hover:bg-amber-700">
               <Mail className="mr-2 h-4 w-4" />
               Compose Email
             </Button>

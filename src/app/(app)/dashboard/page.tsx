@@ -123,7 +123,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
           <p className="text-sm text-gray-500">
@@ -264,7 +264,7 @@ export default function DashboardPage() {
       {/* Pipeline View */}
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900">Pipeline</h2>
-        <div className="grid gap-4 lg:grid-cols-5">
+        <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
           {Object.entries(statusLabels).map(([status, label]) => (
             <Card key={status} className={`${statusColors[status]} border-2`}>
               <CardHeader className="pb-2">
@@ -314,7 +314,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <Link href="/contacts">
           <Button variant="outline">
             View All Contacts

@@ -40,11 +40,11 @@ export default async function Home() {
           <p className="text-sm font-medium text-amber-600 mb-4">
             Built by bankers, for future bankers
           </p>
-          <h1 className="text-5xl font-bold tracking-tight text-gray-900">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-5xl">
             Land your dream{" "}
             <span className="text-amber-600">investment banking</span> job
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-600">
+          <p className="mx-auto mt-6 max-w-2xl text-base text-gray-600 sm:text-lg">
             CoffeePing helps college students manage their networking outreach
             with AI-powered personalized emails that actually get responses.
             No more awkward cold emails.
@@ -129,7 +129,7 @@ export default async function Home() {
         </div>
 
         {/* CTA */}
-        <div className="mt-24 rounded-2xl bg-amber-600 p-12 text-center text-white">
+        <div className="mt-24 rounded-2xl bg-amber-600 p-6 text-center text-white sm:p-12">
           <h2 className="text-3xl font-bold">Ready to start networking?</h2>
           <p className="mt-4 text-amber-100">
             Join students who are taking control of their IB recruiting journey.
@@ -146,7 +146,7 @@ export default async function Home() {
       {/* Footer */}
       <footer className="border-t bg-white">
         <div className="mx-auto max-w-6xl px-6 py-8">
-          <div className="flex items-center justify-between text-sm text-gray-500">
+          <div className="flex flex-col items-center gap-2 text-sm text-gray-500 sm:flex-row sm:justify-between">
             <div className="flex items-center gap-2">
               <Coffee className="h-4 w-4" />
               <span>CoffeePing</span>

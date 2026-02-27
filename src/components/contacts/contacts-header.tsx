@@ -41,7 +41,7 @@ export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => 
 
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Contacts</h1>
           <p className="text-sm text-gray-500">
@@ -57,8 +57,8 @@ export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => 
         </Button>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <Input
             placeholder="Search contacts..."
@@ -71,7 +71,7 @@ export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => 
           defaultValue={searchParams.get("status") || "all"}
           onValueChange={handleStatusFilter}
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-full sm:w-[180px]">
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
           <SelectContent>

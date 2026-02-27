@@ -27,9 +27,10 @@ interface SidebarProps {
   onPauseAll?: () => void;
   isPausing?: boolean;
   activeSequenceCount?: number | null;
+  onNavClick?: () => void;
 }
 
-export function Sidebar({ onPauseAll, isPausing, activeSequenceCount }: SidebarProps) {
+export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick }: SidebarProps) {
   const pathname = usePathname();
 
   const allPaused = activeSequenceCount !== undefined && activeSequenceCount !== null && activeSequenceCount === 0;
@@ -51,6 +52,7 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount }: SidebarP
             <Link
               key={item.name}
               href={item.href}
+              onClick={onNavClick}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive

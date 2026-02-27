@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { format, addBusinessDays } from "date-fns";
-import { calculateFollowUpDate, generateTimeOptions, isRecommendedTime } from "@/lib/scheduling";
+import { format } from "date-fns";
+import { calculateFollowUpDate, generateTimeOptions, randomBusinessTime } from "@/lib/scheduling";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,7 +18,7 @@ import {
   Clock,
   Play,
   CheckCircle,
-  Mail,
+  Reply,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +48,8 @@ interface EmailDraft {
   subject: string;
   body: string;
   approved: boolean;
+  sendHour: number;
+  sendMinute: number;
 }
 
 interface ExistingSequence {
@@ -79,8 +81,6 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
   const [followUpDelay, setFollowUpDelay] = useState(5);
   const [maxFollowUps, setMaxFollowUps] = useState(2);
-  const [sendHour, setSendHour] = useState(9);
-  const [sendMinute, setSendMinute] = useState(0);
   const [activeTab, setActiveTab] = useState("0");
 
   const timeOptions = generateTimeOptions();
@@ -88,12 +88,18 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   // Track if we're in resume mode (paused sequence exists)
   const [existingSequence, setExistingSequence] = useState<ExistingSequence | null>(null);
 
-  // Email drafts for initial + follow-ups
-  const [emails, setEmails] = useState<EmailDraft[]>([
-    { subject: "", body: "", approved: false },
-    { subject: "", body: "", approved: false },
-    { subject: "", body: "", approved: false },
-  ]);
+  // Email drafts for initial + follow-ups (each follow-up gets its own random send time)
+  const [emails, setEmails] = useState<EmailDraft[]>(() => {
+    const t1 = randomBusinessTime();
+    const t2 = randomBusinessTime();
+    const t3 = randomBusinessTime();
+    return [
+      { subject: "", body: "", approved: false, sendHour: 9, sendMinute: 0 },
+      { subject: "", body: "", approved: false, sendHour: t1.hour, sendMinute: t1.minute },
+      { subject: "", body: "", approved: false, sendHour: t2.hour, sendMinute: t2.minute },
+      { subject: "", body: "", approved: false, sendHour: t3.hour, sendMinute: t3.minute },
+    ];
+  });
 
   // Fetch contact data
   useEffect(() => {
@@ -192,12 +198,19 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const handleGenerate = async (stepNumber: number) => {
     setIsGenerating(stepNumber);
     try {
+      // Collect prior drafts from client state so the AI has context
+      const previousEmails = emails
+        .slice(0, stepNumber)
+        .filter((e) => e.subject || e.body)
+        .map((e) => ({ subject: e.subject, body: e.body }));
+
       const response = await fetch("/api/emails/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contactId,
           stepNumber,
+          previousEmails: previousEmails.length > 0 ? previousEmails : undefined,
         }),
       });
 
@@ -210,8 +223,15 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
       setEmails((prev) => {
         const updated = [...prev];
+        // For follow-ups, ensure the subject has "Re:" prefix
+        let subject = data.subject;
+        if (stepNumber > 0 && prev[0].subject) {
+          const baseSubject = prev[0].subject.replace(/^Re:\s*/i, "");
+          subject = `Re: ${baseSubject}`;
+        }
         updated[stepNumber] = {
-          subject: data.subject,
+          ...updated[stepNumber],
+          subject,
           body: data.body,
           approved: false,
         };
@@ -243,6 +263,35 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
         ...updated[stepNumber],
         [field]: value,
         approved: false,
+      };
+
+      // When the initial email subject changes, auto-update follow-up subjects
+      if (stepNumber === 0 && field === "subject") {
+        const baseSubject = value.replace(/^Re:\s*/i, "");
+        for (let i = 1; i < updated.length; i++) {
+          const existing = updated[i].subject;
+          // Update if empty or already starts with "Re:"
+          if (!existing || existing.startsWith("Re:")) {
+            updated[i] = {
+              ...updated[i],
+              subject: baseSubject ? `Re: ${baseSubject}` : "",
+            };
+          }
+        }
+      }
+
+      return updated;
+    });
+  };
+
+  // Update send time for a specific email
+  const updateEmailTime = (stepNumber: number, hour: number, minute: number) => {
+    setEmails((prev) => {
+      const updated = [...prev];
+      updated[stepNumber] = {
+        ...updated[stepNumber],
+        sendHour: hour,
+        sendMinute: minute,
       };
       return updated;
     });
@@ -296,7 +345,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             subject: email.subject,
             body: email.body,
             scheduledSendAt: index > 0
-              ? calculateFollowUpDate(new Date(), followUpDelay * index, sendHour, sendMinute).toISOString()
+              ? calculateFollowUpDate(new Date(), followUpDelay * index, email.sendHour, email.sendMinute).toISOString()
               : undefined,
           })),
         }),
@@ -343,7 +392,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
     return (
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <Link href={`/contacts/${contactId}`}>
               <Button variant="ghost" size="icon">
@@ -502,7 +551,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             </Card>
 
             {/* Resume Button */}
-            <div className="flex items-center justify-between rounded-lg border bg-gray-50 p-4">
+            <div className="flex flex-col gap-3 rounded-lg border bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">
                   {pendingEmails.length > 0
@@ -546,7 +595,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Link href={`/contacts/${contactId}`}>
             <Button variant="ghost" size="icon">
@@ -635,36 +684,6 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Send time</Label>
-                <Select
-                  value={`${sendHour.toString().padStart(2, "0")}:${sendMinute.toString().padStart(2, "0")}`}
-                  onValueChange={(v) => {
-                    const [h, m] = v.split(":").map(Number);
-                    setSendHour(h);
-                    setSendMinute(m);
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {timeOptions.map((opt) => (
-                      <SelectItem
-                        key={opt.value}
-                        value={opt.value}
-                        className={opt.recommended ? "bg-green-50 text-green-900" : ""}
-                      >
-                        {opt.label}{opt.recommended ? " — Recommended" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-gray-500">
-                  Times between 9 AM – 5 PM are recommended for professional emails
-                </p>
               </div>
 
               <div className="space-y-2">
@@ -762,16 +781,48 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   >
                     {stepNumber <= maxFollowUps && (
                       <>
+                        {/* Reply indicator for follow-ups */}
+                        {stepNumber > 0 && (
+                          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                            <Reply className="h-3 w-3" />
+                            <span>Reply to {stepNumber === 1 ? "Initial Email" : `Follow-up #${stepNumber - 1}`}</span>
+                          </div>
+                        )}
+
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             {stepNumber > 0 && (
-                              <Badge variant="outline" className="text-gray-500">
-                                <Clock className="mr-1 h-3 w-3" />
-                                Sends {format(
-                                  calculateFollowUpDate(new Date(), followUpDelay * stepNumber, sendHour, sendMinute),
-                                  "EEE, MMM d 'at' h:mm a"
-                                )}
-                              </Badge>
+                              <>
+                                <Badge variant="outline" className="text-gray-500">
+                                  <Clock className="mr-1 h-3 w-3" />
+                                  {format(
+                                    calculateFollowUpDate(new Date(), followUpDelay * stepNumber, emails[stepNumber]?.sendHour ?? 9, emails[stepNumber]?.sendMinute ?? 0),
+                                    "EEE, MMM d"
+                                  )}
+                                </Badge>
+                                <Select
+                                  value={`${(emails[stepNumber]?.sendHour ?? 9).toString().padStart(2, "0")}:${(emails[stepNumber]?.sendMinute ?? 0).toString().padStart(2, "0")}`}
+                                  onValueChange={(v) => {
+                                    const [h, m] = v.split(":").map(Number);
+                                    updateEmailTime(stepNumber, h, m);
+                                  }}
+                                >
+                                  <SelectTrigger className="w-[130px] h-8 text-xs">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent className="max-h-60">
+                                    {timeOptions.map((opt) => (
+                                      <SelectItem
+                                        key={opt.value}
+                                        value={opt.value}
+                                        className={opt.dimmed ? "text-gray-400" : ""}
+                                      >
+                                        {opt.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </>
                             )}
                           </div>
                           <Button
@@ -799,13 +850,29 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
                         <div className="space-y-2">
                           <Label>Subject</Label>
-                          <Input
-                            placeholder="Email subject line"
-                            value={emails[stepNumber]?.subject || ""}
-                            onChange={(e) =>
-                              updateEmail(stepNumber, "subject", e.target.value)
-                            }
-                          />
+                          {stepNumber > 0 ? (
+                            <div className="flex">
+                              <span className="inline-flex items-center rounded-l-md border border-r-0 bg-gray-50 px-3 text-sm text-gray-500">
+                                Re:
+                              </span>
+                              <Input
+                                className="rounded-l-none"
+                                placeholder="Email subject line"
+                                value={(emails[stepNumber]?.subject || "").replace(/^Re:\s*/i, "")}
+                                onChange={(e) =>
+                                  updateEmail(stepNumber, "subject", `Re: ${e.target.value}`)
+                                }
+                              />
+                            </div>
+                          ) : (
+                            <Input
+                              placeholder="Email subject line"
+                              value={emails[stepNumber]?.subject || ""}
+                              onChange={(e) =>
+                                updateEmail(stepNumber, "subject", e.target.value)
+                              }
+                            />
+                          )}
                         </div>
 
                         <div className="space-y-2">
@@ -873,7 +940,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
           </Card>
 
           {/* Start Sequence Button */}
-          <div className="flex items-center justify-between rounded-lg border bg-gray-50 p-4">
+          <div className="flex flex-col gap-3 rounded-lg border bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-medium">
                 {allApproved
