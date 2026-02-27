@@ -32,6 +32,9 @@ const generateEmailSchema = z.object({
   contactId: z.string().uuid(),
   stepNumber: z.number().int().min(0).default(0),
   feedback: z.string().optional(),
+  previousEmails: z
+    .array(z.object({ subject: z.string(), body: z.string() }))
+    .optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -64,7 +67,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { contactId, stepNumber, feedback } = validationResult.data;
+    const { contactId, stepNumber, feedback, previousEmails: clientPreviousEmails } = validationResult.data;
 
     // Fetch contact with context flags
     const { data: contact, error: contactError } = await supabaseAdmin
@@ -78,9 +81,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Contact not found" }, { status: 404 });
     }
 
-    // Fetch previous emails if this is a follow-up
+    // Use client-provided previous emails if available (during drafting, emails aren't in DB yet)
+    // Fall back to DB query for resuming sequences where emails already exist
     let previousEmails: { subject: string; body: string }[] = [];
-    if (stepNumber > 0) {
+    if (clientPreviousEmails && clientPreviousEmails.length > 0) {
+      previousEmails = clientPreviousEmails;
+    } else if (stepNumber > 0) {
       const { data: emails } = await supabaseAdmin
         .from("emails")
         .select("subject, body_final, body_draft")

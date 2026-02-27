@@ -19,16 +19,28 @@ export async function GET(request: NextRequest) {
     const state = searchParams.get("state");
     const error = searchParams.get("error");
 
+    // Parse state to determine redirect target
+    let from: string | undefined;
+    if (state) {
+      try {
+        const stateData = JSON.parse(Buffer.from(state, "base64").toString());
+        from = stateData.from;
+      } catch {
+        // Will be handled below in verification
+      }
+    }
+    const redirectBase = from === "onboarding" ? "/onboarding" : "/settings";
+
     if (error) {
       console.error("OAuth error:", error);
       return NextResponse.redirect(
-        new URL(`/settings?error=oauth_${error}`, request.url)
+        new URL(`${redirectBase}?error=oauth_${error}`, request.url)
       );
     }
 
     if (!code) {
       return NextResponse.redirect(
-        new URL("/settings?error=no_code", request.url)
+        new URL(`${redirectBase}?error=no_code`, request.url)
       );
     }
 
@@ -38,18 +50,18 @@ export async function GET(request: NextRequest) {
         const stateData = JSON.parse(Buffer.from(state, "base64").toString());
         if (stateData.clerkId !== clerkId) {
           return NextResponse.redirect(
-            new URL("/settings?error=state_mismatch", request.url)
+            new URL(`${redirectBase}?error=state_mismatch`, request.url)
           );
         }
         // Check if state is not too old (5 minutes)
         if (Date.now() - stateData.timestamp > 5 * 60 * 1000) {
           return NextResponse.redirect(
-            new URL("/settings?error=state_expired", request.url)
+            new URL(`${redirectBase}?error=state_expired`, request.url)
           );
         }
       } catch {
         return NextResponse.redirect(
-          new URL("/settings?error=invalid_state", request.url)
+          new URL(`${redirectBase}?error=invalid_state`, request.url)
         );
       }
     }
@@ -59,7 +71,7 @@ export async function GET(request: NextRequest) {
 
     if (!tokens.access_token) {
       return NextResponse.redirect(
-        new URL("/settings?error=no_token", request.url)
+        new URL(`${redirectBase}?error=no_token`, request.url)
       );
     }
 
@@ -67,7 +79,7 @@ export async function GET(request: NextRequest) {
     const user = await getOrCreateUser();
     if (!user) {
       return NextResponse.redirect(
-        new URL("/settings?error=user_not_found", request.url)
+        new URL(`${redirectBase}?error=user_not_found`, request.url)
       );
     }
 
@@ -83,13 +95,13 @@ export async function GET(request: NextRequest) {
     if (updateError) {
       console.error("Error saving tokens:", updateError);
       return NextResponse.redirect(
-        new URL("/settings?error=save_failed", request.url)
+        new URL(`${redirectBase}?error=save_failed`, request.url)
       );
     }
 
-    // Redirect to settings with success message
+    // Redirect with success message
     return NextResponse.redirect(
-      new URL("/settings?gmail_connected=true", request.url)
+      new URL(`${redirectBase}?gmail_connected=true`, request.url)
     );
   } catch (error) {
     console.error("Error in OAuth callback:", error);

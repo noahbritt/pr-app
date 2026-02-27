@@ -12,6 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Form,
   FormControl,
   FormDescription,
@@ -316,15 +323,23 @@ export function SettingsContent() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Follow-up Delay (business days)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min={1}
-                          max={30}
-                          {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 5)}
-                        />
-                      </FormControl>
+                      <Select
+                        value={field.value.toString()}
+                        onValueChange={(v) => field.onChange(parseInt(v))}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {[3, 4, 5, 6, 7, 10, 14].map((days) => (
+                            <SelectItem key={days} value={days.toString()}>
+                              {days} business days
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormDescription>
                         Business days (Mon–Fri) to wait between follow-up emails
                       </FormDescription>
@@ -338,15 +353,23 @@ export function SettingsContent() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Max Follow-ups</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min={1}
-                          max={5}
-                          {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 2)}
-                        />
-                      </FormControl>
+                      <Select
+                        value={field.value.toString()}
+                        onValueChange={(v) => field.onChange(parseInt(v))}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {[1, 2, 3].map((num) => (
+                            <SelectItem key={num} value={num.toString()}>
+                              {num} follow-up{num > 1 ? "s" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormDescription>
                         Maximum follow-ups per contact
                       </FormDescription>

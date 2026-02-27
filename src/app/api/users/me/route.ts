@@ -15,6 +15,7 @@ const updateUserSchema = z.object({
       default_follow_up_delay: z.number().int().min(1).max(30).optional(),
       max_follow_ups: z.number().int().min(1).max(5).optional(),
       email_signature: z.string().optional(),
+      onboarding_completed: z.boolean().optional(),
     })
     .optional(),
 });

@@ -49,6 +49,32 @@ Return your response as valid JSON with exactly two fields:
 
 Do not include any text outside of the JSON object.`;
 
+const SIGN_OFF_PATTERNS = [
+  /^best\s*,?\s*$/i,
+  /^best regards\s*,?\s*$/i,
+  /^thanks\s*,?\s*$/i,
+  /^thank you\s*,?\s*$/i,
+  /^regards\s*,?\s*$/i,
+  /^warm regards\s*,?\s*$/i,
+  /^sincerely\s*,?\s*$/i,
+  /^cheers\s*,?\s*$/i,
+  /^all the best\s*,?\s*$/i,
+  /^take care\s*,?\s*$/i,
+];
+
+function stripTrailingSignature(body: string): string {
+  const lines = body.trimEnd().split("\n");
+  // Scan the last 5 lines for a sign-off pattern
+  const searchStart = Math.max(0, lines.length - 5);
+  for (let i = searchStart; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (SIGN_OFF_PATTERNS.some((p) => p.test(trimmed))) {
+      return lines.slice(0, i).join("\n").trimEnd();
+    }
+  }
+  return body;
+}
+
 interface GenerateEmailParams {
   contact: Contact;
   contextFlags: ContextFlag[];
@@ -176,7 +202,7 @@ Final follow-up guidelines:
     }
     return {
       subject: parsed.subject,
-      body: parsed.body,
+      body: stripTrailingSignature(parsed.body),
     };
   } catch {
     // If parsing fails, try to extract subject and body from the text

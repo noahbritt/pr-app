@@ -124,12 +124,31 @@ export const sendScheduledFollowUps = inngest.createFunction(
           const preferences = user.preferences as UserPreferences | null;
           const signature = preferences?.email_signature;
 
+          // Look up the previous sent email's gmail_message_id for In-Reply-To header
+          let inReplyToMessageId: string | undefined;
+          if (email.gmail_thread_id) {
+            const { data: prevEmail } = await supabaseAdmin
+              .from("emails")
+              .select("gmail_message_id")
+              .eq("sequence_id", email.sequence_id)
+              .eq("status", "sent")
+              .lt("step_number", email.step_number)
+              .order("step_number", { ascending: false })
+              .limit(1)
+              .single();
+
+            if (prevEmail?.gmail_message_id) {
+              inReplyToMessageId = prevEmail.gmail_message_id;
+            }
+          }
+
           const result = await sendEmail(user as User, {
             to: email.contact.email,
             subject: email.subject,
             body: email.body_final || email.body_draft,
             signature,
             threadId: email.gmail_thread_id,
+            inReplyToMessageId,
           });
 
           // Update email as sent

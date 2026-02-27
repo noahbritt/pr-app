@@ -47,6 +47,7 @@ export interface UserPreferences {
   major: string;
   background_summary: string;
   email_signature?: string;
+  onboarding_completed?: boolean;
 }
 
 export interface User {

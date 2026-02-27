@@ -5,11 +5,21 @@ export interface TimeOption {
   label: string; // Display label like "9:00 AM"
   hour: number;
   minute: number;
-  recommended: boolean;
+  dimmed: boolean; // true for times outside 9 AM – 5 PM
 }
 
-export function isRecommendedTime(hour: number): boolean {
+export function isBusinessHour(hour: number): boolean {
   return hour >= 9 && hour < 17;
+}
+
+export function randomBusinessTime(): { hour: number; minute: number } {
+  // 9:00 through 16:30 in 30-min increments = 16 slots
+  const slots: { hour: number; minute: number }[] = [];
+  for (let h = 9; h <= 16; h++) {
+    slots.push({ hour: h, minute: 0 });
+    slots.push({ hour: h, minute: 30 });
+  }
+  return slots[Math.floor(Math.random() * slots.length)];
 }
 
 export function generateTimeOptions(): TimeOption[] {
@@ -26,7 +36,7 @@ export function generateTimeOptions(): TimeOption[] {
         label,
         hour,
         minute,
-        recommended: isRecommendedTime(hour),
+        dimmed: !isBusinessHour(hour),
       });
     }
   }

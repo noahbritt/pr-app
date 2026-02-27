@@ -47,7 +47,7 @@ function createEmailContent(
   subject: string,
   body: string,
   signature?: string,
-  threadId?: string
+  inReplyToMessageId?: string
 ): string {
   const fullBody = signature ? `${body}\n\n${signature}` : body;
 
@@ -59,9 +59,11 @@ function createEmailContent(
     'Content-Type: text/plain; charset="UTF-8"',
   ];
 
-  if (threadId) {
-    headers.push(`In-Reply-To: ${threadId}`);
-    headers.push(`References: ${threadId}`);
+  // Use RFC 2822-compliant Message-ID format for In-Reply-To/References
+  if (inReplyToMessageId) {
+    const rfc2822Id = `<${inReplyToMessageId}@mail.gmail.com>`;
+    headers.push(`In-Reply-To: ${rfc2822Id}`);
+    headers.push(`References: ${rfc2822Id}`);
   }
 
   const email = headers.join("\r\n") + "\r\n\r\n" + fullBody;
@@ -80,6 +82,7 @@ interface SendEmailParams {
   body: string;
   signature?: string;
   threadId?: string;
+  inReplyToMessageId?: string;
 }
 
 interface SendEmailResult {
@@ -100,7 +103,7 @@ export async function sendEmail(
     params.subject,
     params.body,
     params.signature,
-    params.threadId
+    params.inReplyToMessageId
   );
 
   const response = await gmail.users.messages.send({
