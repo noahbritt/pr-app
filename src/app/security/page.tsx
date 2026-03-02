@@ -93,6 +93,12 @@ export default function SecurityPage() {
               </li>
               <li>
                 <code className="rounded bg-gray-100 px-1 text-sm">
+                  gmail.compose
+                </code>{" "}
+                &mdash; Create Gmail drafts for scheduled follow-ups.
+              </li>
+              <li>
+                <code className="rounded bg-gray-100 px-1 text-sm">
                   gmail.metadata
                 </code>{" "}
                 &mdash; Check thread headers to detect replies. No email content

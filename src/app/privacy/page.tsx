@@ -41,8 +41,9 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-white">Gmail Access</h2>
             <p className="mt-3 leading-relaxed">
-              We request only the Gmail permissions required for product functionality (sending email and
-              reply-detection metadata). We do not fetch full inbox content for general reading.
+              We request only the Gmail permissions required for product functionality (sending email,
+              creating drafts for scheduled follow-ups, and reply-detection metadata). We do not fetch full
+              inbox content for general reading.
             </p>
           </section>
 

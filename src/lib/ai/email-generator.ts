@@ -106,12 +106,19 @@ export async function generateEmail(
   // Build the previous emails context for follow-ups
   let previousEmailsContext = "";
   if (previousEmails && previousEmails.length > 0) {
+    const hasUnavailableBodies = previousEmails.some((email) => !email.body.trim());
     previousEmailsContext = `\n\nPrevious emails in this thread:\n${previousEmails
       .map(
-        (email, index) =>
-          `--- Email ${index + 1} ---\nSubject: ${email.subject}\n\n${email.body}`
+        (email, index) => `--- Email ${index + 1} ---\nSubject: ${email.subject}\n\n${
+          email.body.trim() || "[Body unavailable in privacy-preserving mode]"
+        }`
       )
       .join("\n\n")}`;
+
+    if (hasUnavailableBodies) {
+      previousEmailsContext +=
+        "\n\nNote: Some prior email bodies are intentionally unavailable in privacy-preserving mode. Do not fabricate specific prior wording; rely on thread intent and subject history only.";
+    }
   }
 
   // Build the user prompt

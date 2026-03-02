@@ -21,8 +21,12 @@ export async function DELETE() {
       try {
         const accessToken = decryptToken(user.google_access_token);
         await fetch(
-          `https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(accessToken)}`,
-          { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+          "https://oauth2.googleapis.com/revoke",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `token=${encodeURIComponent(accessToken)}`,
+          }
         );
       } catch {
         // Continue with deletion even if revocation fails

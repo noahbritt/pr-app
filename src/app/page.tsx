@@ -82,7 +82,7 @@ const STEPS = [
     number: "01",
     title: "Connect your Gmail",
     description:
-      "One-click Google sign-in. We only request the permissions we need — send and read-only access. Your inbox stays private.",
+      "One-click Google sign-in. We only request the permissions needed to send, create drafts, and detect replies from metadata. Your inbox stays private.",
   },
   {
     number: "02",

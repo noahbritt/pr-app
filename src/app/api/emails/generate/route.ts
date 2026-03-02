@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { generateEmail } from "@/lib/ai/email-generator";
+import { checkRateLimit } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
@@ -15,6 +16,12 @@ const generateEmailSchema = z.object({
     .optional(),
 });
 
+const GENERATE_BURST_GUARD = {
+  actionType: "email_generate_burst",
+  maxRequests: 20,
+  windowMs: 60 * 1000,
+};
+
 export async function POST(request: NextRequest) {
   try {
     const { userId: clerkId } = await auth();
@@ -25,6 +32,26 @@ export async function POST(request: NextRequest) {
     const user = await getOrCreateUser();
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Abuse guard (not a plan/usage cap): blocks high-frequency scripted generation bursts.
+    const burstGuard = await checkRateLimit(user.id, GENERATE_BURST_GUARD);
+    if (!burstGuard.allowed) {
+      if (burstGuard.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Generation service temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const retryAfter = Math.ceil((burstGuard.retryAfterMs || 60000) / 1000);
+      return NextResponse.json(
+        { error: "Too many rapid generation requests. Please slow down and try again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfter) },
+        }
+      );
     }
 
     const body = await request.json();

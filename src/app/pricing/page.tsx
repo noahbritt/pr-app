@@ -27,7 +27,7 @@ const FAQ = [
   },
   {
     q: "Is my Gmail account safe?",
-    a: "Yes. We use AES-256-GCM encryption (the same standard used by banks) on all your credentials. We never read or store your email content. We request only the minimum Gmail permissions needed to send emails and check if someone replied. You can revoke access at any time from your Google account settings.",
+    a: "Yes. We use AES-256-GCM encryption (the same standard used by banks) on all your credentials. We never read or store your email content. We request only the minimum Gmail permissions needed to send emails, create follow-up drafts, and detect replies from metadata. You can revoke access at any time from your Google account settings.",
   },
   {
     q: "Can I use this for consulting recruiting too?",

@@ -229,6 +229,7 @@ export async function checkForReplies(
 export function getGoogleAuthUrl(state: string): string {
   const scopes = [
     "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.compose",
     "https://www.googleapis.com/auth/gmail.metadata",
     "https://www.googleapis.com/auth/userinfo.email",
   ];
