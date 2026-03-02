@@ -187,18 +187,18 @@ export function OnboardingWizard() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-600" />
+      <div className="app-theme flex min-h-screen items-center justify-center bg-[#0A0A0F]">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center bg-gray-50 px-4 py-12">
+    <div className="app-theme flex min-h-screen flex-col items-center bg-[#0A0A0F] bg-[radial-gradient(circle_at_top,rgba(59,130,246,0.14),transparent_40%)] px-4 py-12 text-white">
       {/* Logo */}
       <div className="mb-8 flex items-center gap-2">
-        <Coffee className="h-8 w-8 text-amber-600" />
-        <span className="text-2xl font-semibold text-gray-900">CoffeePing</span>
+        <Coffee className="h-8 w-8 text-blue-400" />
+        <span className="text-2xl font-semibold text-white">CoffeePing</span>
       </div>
 
       {/* Step indicator */}
@@ -207,22 +207,22 @@ export function OnboardingWizard() {
           <div
             key={i}
             className={`h-1.5 flex-1 rounded-full transition-colors ${
-              i <= step ? "bg-amber-600" : "bg-gray-200"
+              i <= step ? "bg-blue-500" : "bg-white/20"
             }`}
           />
         ))}
       </div>
 
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md border-white/10 bg-[#12121A]">
         <CardContent className="pt-6">
           {/* Step 0: Profile */}
           {step === 0 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">
+                <h2 className="text-xl font-semibold text-white">
                   Set up your profile
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-white/60">
                   This info helps the AI write personalized emails for you.
                 </p>
               </div>
@@ -313,7 +313,7 @@ export function OnboardingWizard() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-amber-600 hover:bg-amber-700"
+                    className="w-full bg-blue-500 hover:bg-blue-400"
                     disabled={isSaving}
                   >
                     {isSaving ? (
@@ -334,10 +334,10 @@ export function OnboardingWizard() {
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">
+                <h2 className="text-xl font-semibold text-white">
                   Connect your Gmail
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-white/60">
                   CoffeePing sends emails directly from your Gmail account.
                   Signing in with Google is separate from granting Gmail API
                   access. If you see Google &quot;Access blocked&quot; (403),
@@ -375,7 +375,7 @@ export function OnboardingWizard() {
                   Skip
                 </Button>
                 <Button
-                  className="flex-1 bg-amber-600 hover:bg-amber-700"
+                  className="flex-1 bg-blue-500 hover:bg-blue-400"
                   onClick={() => setStep(2)}
                 >
                   Continue
@@ -388,10 +388,10 @@ export function OnboardingWizard() {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">
+                <h2 className="text-xl font-semibold text-white">
                   Add your email signature
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-white/60">
                   This will be automatically appended to every email you send.
                 </p>
               </div>
@@ -405,7 +405,7 @@ export function OnboardingWizard() {
               />
 
               <Button
-                className="w-full bg-amber-600 hover:bg-amber-700"
+                className="w-full bg-blue-500 hover:bg-blue-400"
                 onClick={handleFinish}
                 disabled={isSaving}
               >

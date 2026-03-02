@@ -8,12 +8,12 @@ export const metadata = {
 
 export default function SecurityPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-white">
+    <div className="min-h-screen bg-[#0A0A0F] text-white">
       {/* Header */}
-      <header className="border-b bg-white/80 backdrop-blur-sm">
+      <header className="border-b border-white/10 bg-[#0A0A0F]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2">
-            <Coffee className="h-6 w-6 text-amber-600" />
+            <Coffee className="h-6 w-6 text-blue-400" />
             <span className="text-xl font-semibold">CoffeePing</span>
           </Link>
         </div>
@@ -21,23 +21,23 @@ export default function SecurityPage() {
 
       <main className="mx-auto max-w-4xl px-6 py-12">
         <div className="mb-10 flex items-center gap-3">
-          <Shield className="h-8 w-8 text-amber-600" />
+          <Shield className="h-8 w-8 text-blue-400" />
           <h1 className="text-3xl font-bold">Security &amp; Privacy</h1>
         </div>
 
-        <p className="mb-10 text-lg text-muted-foreground">
+        <p className="mb-10 text-lg text-white/70">
           CoffeePing is designed with security and privacy at its core. Here is
           how we protect your data.
         </p>
 
         <div className="space-y-10">
           {/* Encryption */}
-          <section className="rounded-lg border bg-white p-6">
+          <section className="rounded-lg border border-white/10 bg-[#12121A] p-6">
             <div className="mb-3 flex items-center gap-2">
-              <Lock className="h-5 w-5 text-amber-600" />
+              <Lock className="h-5 w-5 text-blue-400" />
               <h2 className="text-xl font-semibold">Encryption</h2>
             </div>
-            <ul className="list-inside list-disc space-y-2 text-muted-foreground">
+            <ul className="list-inside list-disc space-y-2 text-white/70">
               <li>
                 All Google OAuth tokens are encrypted at rest using AES-256-GCM
                 before being stored in our database.
@@ -54,12 +54,12 @@ export default function SecurityPage() {
           </section>
 
           {/* Email Content Policy */}
-          <section className="rounded-lg border bg-white p-6">
+          <section className="rounded-lg border border-white/10 bg-[#12121A] p-6">
             <div className="mb-3 flex items-center gap-2">
-              <Eye className="h-5 w-5 text-amber-600" />
+              <Eye className="h-5 w-5 text-blue-400" />
               <h2 className="text-xl font-semibold">Email Content Policy</h2>
             </div>
-            <ul className="list-inside list-disc space-y-2 text-muted-foreground">
+            <ul className="list-inside list-disc space-y-2 text-white/70">
               <li>
                 CoffeePing <strong>never reads or stores the content</strong> of
                 your existing emails.
@@ -76,36 +76,36 @@ export default function SecurityPage() {
           </section>
 
           {/* Gmail Permissions */}
-          <section className="rounded-lg border bg-white p-6">
+          <section className="rounded-lg border border-white/10 bg-[#12121A] p-6">
             <div className="mb-3 flex items-center gap-2">
-              <Mail className="h-5 w-5 text-amber-600" />
+              <Mail className="h-5 w-5 text-blue-400" />
               <h2 className="text-xl font-semibold">Gmail Permissions</h2>
             </div>
-            <p className="mb-2 text-muted-foreground">
+            <p className="mb-2 text-white/70">
               We request the minimum Gmail scopes needed:
             </p>
-            <ul className="list-inside list-disc space-y-2 text-muted-foreground">
+            <ul className="list-inside list-disc space-y-2 text-white/70">
               <li>
-                <code className="rounded bg-gray-100 px-1 text-sm">
+                <code className="rounded bg-white/10 px-1 text-sm">
                   gmail.send
                 </code>{" "}
                 &mdash; Send emails on your behalf when you click Send.
               </li>
               <li>
-                <code className="rounded bg-gray-100 px-1 text-sm">
+                <code className="rounded bg-white/10 px-1 text-sm">
                   gmail.compose
                 </code>{" "}
                 &mdash; Create Gmail drafts for scheduled follow-ups.
               </li>
               <li>
-                <code className="rounded bg-gray-100 px-1 text-sm">
+                <code className="rounded bg-white/10 px-1 text-sm">
                   gmail.metadata
                 </code>{" "}
                 &mdash; Check thread headers to detect replies. No email content
                 is accessed.
               </li>
               <li>
-                <code className="rounded bg-gray-100 px-1 text-sm">
+                <code className="rounded bg-white/10 px-1 text-sm">
                   userinfo.email
                 </code>{" "}
                 &mdash; Verify your email address.
@@ -114,12 +114,12 @@ export default function SecurityPage() {
           </section>
 
           {/* Authentication */}
-          <section className="rounded-lg border bg-white p-6">
+          <section className="rounded-lg border border-white/10 bg-[#12121A] p-6">
             <div className="mb-3 flex items-center gap-2">
-              <UserCheck className="h-5 w-5 text-amber-600" />
+              <UserCheck className="h-5 w-5 text-blue-400" />
               <h2 className="text-xl font-semibold">Authentication</h2>
             </div>
-            <ul className="list-inside list-disc space-y-2 text-muted-foreground">
+            <ul className="list-inside list-disc space-y-2 text-white/70">
               <li>
                 Authentication is handled by Clerk, an industry-standard auth
                 provider.
@@ -135,12 +135,12 @@ export default function SecurityPage() {
           </section>
 
           {/* Data Rights */}
-          <section className="rounded-lg border bg-white p-6">
+          <section className="rounded-lg border border-white/10 bg-[#12121A] p-6">
             <div className="mb-3 flex items-center gap-2">
-              <FileText className="h-5 w-5 text-amber-600" />
+              <FileText className="h-5 w-5 text-blue-400" />
               <h2 className="text-xl font-semibold">Your Data Rights</h2>
             </div>
-            <ul className="list-inside list-disc space-y-2 text-muted-foreground">
+            <ul className="list-inside list-disc space-y-2 text-white/70">
               <li>
                 <strong>Export:</strong> Download all your data at any time via
                 Settings.
@@ -156,15 +156,15 @@ export default function SecurityPage() {
           </section>
 
           {/* Vulnerability Reporting */}
-          <section className="rounded-lg border bg-white p-6">
+          <section className="rounded-lg border border-white/10 bg-[#12121A] p-6">
             <div className="mb-3 flex items-center gap-2">
-              <Shield className="h-5 w-5 text-amber-600" />
+              <Shield className="h-5 w-5 text-blue-400" />
               <h2 className="text-xl font-semibold">Vulnerability Reporting</h2>
             </div>
-            <p className="text-muted-foreground">
+            <p className="text-white/70">
               If you discover a security vulnerability, please report it
               responsibly by emailing{" "}
-              <strong>security@coffeeping.com</strong>. We take all reports
+              <strong>security@coffeeping.io</strong>. We take all reports
               seriously and will respond promptly.
             </p>
           </section>

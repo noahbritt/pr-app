@@ -37,11 +37,11 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick
   const hasActiveSequences = activeSequenceCount !== undefined && activeSequenceCount !== null && activeSequenceCount > 0;
 
   return (
-    <div className="flex h-full w-64 flex-col border-r bg-white">
+    <div className="flex h-full w-64 flex-col border-r border-white/10 bg-[#12121A]">
       {/* Logo */}
-      <Link href="/dashboard" className="flex h-16 items-center gap-2 border-b px-6 hover:bg-gray-50 transition-colors">
-        <Coffee className="h-6 w-6 text-amber-600" />
-        <span className="text-xl font-semibold text-gray-900">CoffeePing</span>
+      <Link href="/dashboard" className="flex h-16 items-center gap-2 border-b border-white/10 px-6 transition-colors hover:bg-white/5">
+        <Coffee className="h-6 w-6 text-blue-400" />
+        <span className="text-xl font-semibold text-white">CoffeePing</span>
       </Link>
 
       {/* Navigation */}
@@ -56,8 +56,8 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-amber-50 text-amber-700"
-                  : "text-gray-700 hover:bg-gray-100"
+                  ? "bg-blue-500/15 text-blue-300"
+                  : "text-white/70 hover:bg-white/5 hover:text-white"
               )}
             >
               <item.icon className="h-5 w-5" />
@@ -68,9 +68,9 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick
       </nav>
 
       {/* Emergency Pause Button */}
-      <div className="border-t p-3">
+      <div className="border-t border-white/10 p-3">
         {allPaused ? (
-          <div className="flex items-center justify-center gap-2 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
+          <div className="flex items-center justify-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-sm text-emerald-300">
             <CheckCircle className="h-4 w-4" />
             All Sequences Paused
           </div>
@@ -78,10 +78,10 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick
           <Button
             variant="outline"
             className={cn(
-              "w-full justify-start gap-2",
+              "w-full justify-start gap-2 border-white/20 bg-transparent text-white",
               hasActiveSequences
-                ? "text-red-600 hover:bg-red-50 hover:text-red-700"
-                : "text-gray-400"
+                ? "text-red-300 hover:bg-red-500/15 hover:text-red-200"
+                : "text-white/40"
             )}
             onClick={onPauseAll}
             disabled={isPausing || !hasActiveSequences}
@@ -101,9 +101,9 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick
       </div>
 
       {/* User */}
-      <div className="flex items-center gap-3 border-t px-4 py-3">
+      <div className="flex items-center gap-3 border-t border-white/10 px-4 py-3">
         <UserButton afterSignOutUrl="/" />
-        <span className="text-sm text-gray-600">Account</span>
+        <span className="text-sm text-white/60">Account</span>
       </div>
     </div>
   );

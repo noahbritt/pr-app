@@ -93,23 +93,23 @@ export function AppShell({ children }: AppShellProps) {
 
   if (!onboardingChecked) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-600" />
+      <div className="app-theme flex h-screen items-center justify-center bg-[#0A0A0F]">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen flex-col bg-gray-50">
+    <div className="app-theme flex h-screen flex-col bg-[#0A0A0F] text-white">
       {/* Mobile/tablet top bar */}
-      <div className="flex h-14 items-center justify-between border-b bg-white px-4 lg:hidden">
+      <div className="flex h-14 items-center justify-between border-b border-white/10 bg-[#0A0A0F]/90 px-4 backdrop-blur-xl lg:hidden">
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0">
+          <SheetContent side="left" className="w-64 border-white/10 bg-[#12121A] p-0">
             <Sidebar
               onPauseAll={handlePauseAll}
               isPausing={isPausing}
@@ -119,14 +119,14 @@ export function AppShell({ children }: AppShellProps) {
           </SheetContent>
         </Sheet>
         <div className="flex items-center gap-2">
-          <Coffee className="h-5 w-5 text-amber-600" />
-          <span className="text-lg font-semibold text-gray-900">CoffeePing</span>
+          <Coffee className="h-5 w-5 text-blue-400" />
+          <span className="text-lg font-semibold text-white">CoffeePing</span>
         </div>
         <UserButton afterSignOutUrl="/" />
       </div>
 
-        <div className="flex flex-1 overflow-hidden">
-          {/* Desktop sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Desktop sidebar */}
         <div className="hidden lg:flex">
           <Sidebar
             onPauseAll={handlePauseAll}

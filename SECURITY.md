@@ -101,4 +101,4 @@ Configured in `next.config.ts`:
 
 ## Vulnerability Reporting
 
-Security issues should be reported to **security@coffeeping.com**.
+Security issues should be reported to **security@coffeeping.io**.

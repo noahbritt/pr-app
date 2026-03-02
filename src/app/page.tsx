@@ -24,20 +24,6 @@ export const metadata: Metadata = {
   },
 };
 
-// Configurable — update as the real number grows
-const UNIVERSITY_COUNT = "30+";
-
-const SCHOOLS = [
-  "UPenn",
-  "UVA",
-  "Michigan",
-  "NYU",
-  "Georgetown",
-  "Duke",
-  "Cornell",
-  "UNC",
-];
-
 const FEATURES = [
   {
     icon: Sparkles,
@@ -176,27 +162,7 @@ export default async function Home() {
           </div>
           <p className="mt-6 text-sm text-white/40">
             No credit card required &middot; Free forever on the basic plan
-            &middot; Used by students at {UNIVERSITY_COUNT} universities
           </p>
-        </div>
-      </section>
-
-      {/* Social proof bar */}
-      <section className="border-y border-white/10 bg-white/[0.02] px-6 py-12">
-        <div className="mx-auto max-w-6xl">
-          <p className="mb-8 text-center text-sm font-medium uppercase tracking-wider text-white/40">
-            Students from these schools are already networking smarter
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
-            {SCHOOLS.map((school) => (
-              <span
-                key={school}
-                className="text-lg font-semibold text-white/25 transition-colors hover:text-white/50"
-              >
-                {school}
-              </span>
-            ))}
-          </div>
         </div>
       </section>
 
