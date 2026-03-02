@@ -3,7 +3,6 @@ import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { generateEmail } from "@/lib/ai/email-generator";
-import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
@@ -26,26 +25,6 @@ export async function POST(request: NextRequest) {
     const user = await getOrCreateUser();
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    // Check rate limit
-    const rateLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_GENERATE);
-    if (!rateLimit.allowed) {
-      if (rateLimit.reason === "backend_error") {
-        return NextResponse.json(
-          { error: "Rate limiter unavailable. Please try again shortly." },
-          { status: 503 }
-        );
-      }
-
-      const retryAfter = Math.ceil((rateLimit.retryAfterMs || 3600000) / 1000);
-      return NextResponse.json(
-        { error: "Rate limit exceeded. Please wait before generating more emails." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(retryAfter) },
-        }
-      );
     }
 
     const body = await request.json();
@@ -80,7 +59,7 @@ export async function POST(request: NextRequest) {
     } else if (stepNumber > 0) {
       const { data: emails } = await supabaseAdmin
         .from("emails")
-        .select("subject, body_final, body_draft")
+        .select("subject")
         .eq("contact_id", contactId)
         .eq("user_id", user.id)
         .lt("step_number", stepNumber)
@@ -89,7 +68,7 @@ export async function POST(request: NextRequest) {
       if (emails) {
         previousEmails = emails.map((email) => ({
           subject: email.subject,
-          body: email.body_final || email.body_draft,
+          body: "",
         }));
       }
     }

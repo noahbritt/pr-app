@@ -433,10 +433,10 @@ export default async function Home() {
               >
                 Security
               </Link>
-              <Link href="#" className="transition-colors hover:text-white/70">
+              <Link href="/privacy" className="transition-colors hover:text-white/70">
                 Privacy Policy
               </Link>
-              <Link href="#" className="transition-colors hover:text-white/70">
+              <Link href="/terms" className="transition-colors hover:text-white/70">
                 Terms of Service
               </Link>
             </div>

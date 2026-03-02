@@ -88,6 +88,10 @@ interface SendEmailResult {
   threadId: string;
 }
 
+interface DraftEmailResult {
+  draftId: string;
+}
+
 // SECURITY: Do not log email body, subject, or recipient PII in production logs.
 // Send an email
 export async function sendEmail(
@@ -115,6 +119,61 @@ export async function sendEmail(
 
   if (!response.data.id || !response.data.threadId) {
     throw new Error("Failed to send email");
+  }
+
+  return {
+    messageId: response.data.id,
+    threadId: response.data.threadId,
+  };
+}
+
+// Create a Gmail draft in the user's mailbox so CoffeePing does not persist message bodies.
+export async function createDraft(
+  user: User,
+  params: SendEmailParams
+): Promise<DraftEmailResult> {
+  const gmail = await getGmailClient(user);
+
+  const rawEmail = createEmailContent(
+    params.to,
+    user.email,
+    params.subject,
+    params.body,
+    params.signature,
+    params.inReplyToMessageId
+  );
+
+  const response = await gmail.users.drafts.create({
+    userId: "me",
+    requestBody: {
+      message: {
+        raw: rawEmail,
+        threadId: params.threadId,
+      },
+    },
+  });
+
+  if (!response.data.id) {
+    throw new Error("Failed to create draft");
+  }
+
+  return { draftId: response.data.id };
+}
+
+// Send a previously-created Gmail draft.
+export async function sendDraft(
+  user: User,
+  draftId: string
+): Promise<SendEmailResult> {
+  const gmail = await getGmailClient(user);
+
+  const response = await gmail.users.drafts.send({
+    userId: "me",
+    requestBody: { id: draftId },
+  });
+
+  if (!response.data.id || !response.data.threadId) {
+    throw new Error("Failed to send draft");
   }
 
   return {

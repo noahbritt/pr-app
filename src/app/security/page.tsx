@@ -69,8 +69,8 @@ export default function SecurityPage() {
                 check who replied, not what they said.
               </li>
               <li>
-                Email bodies are only stored for messages you explicitly compose
-                and send through CoffeePing.
+                Outbound email body content is not persisted in CoffeePing
+                databases; scheduled messages are stored as drafts in your Gmail.
               </li>
             </ul>
           </section>

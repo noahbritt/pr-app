@@ -141,6 +141,7 @@ export interface Email {
   actual_sent_at: string | null;
   gmail_message_id: string | null;
   gmail_thread_id: string | null;
+  gmail_draft_id: string | null;
   // Response learning fields
   response_received: boolean;
   response_received_at: string | null;

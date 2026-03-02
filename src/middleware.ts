@@ -8,6 +8,8 @@ const isPublicRoute = createRouteMatcher([
   '/api/inngest(.*)', // Inngest webhook endpoint
   '/security',        // Public security info page
   '/pricing',         // Public pricing page
+  '/privacy',         // Public privacy policy
+  '/terms',           // Public terms
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

@@ -1,6 +1,6 @@
 import { inngest } from "./client";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { sendEmail, checkForReplies } from "@/lib/gmail/client";
+import { sendDraft, sendEmail, checkForReplies } from "@/lib/gmail/client";
 import { isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
 import type { User, UserPreferences } from "@/types/database";
 
@@ -124,6 +124,15 @@ export const sendScheduledFollowUps = inngest.createFunction(
         try {
           const preferences = user.preferences as UserPreferences | null;
           const signature = preferences?.email_signature;
+          const storedBody = (email.body_final || email.body_draft || "").trim();
+
+          if (!email.gmail_draft_id && !storedBody) {
+            console.error("Approved follow-up is missing both gmail_draft_id and stored body", {
+              emailId: email.id,
+              sequenceId: email.sequence_id,
+            });
+            return { action: "error", reason: "missing_message_content" };
+          }
 
           // Look up the previous sent email's gmail_message_id for In-Reply-To header
           let inReplyToMessageId: string | undefined;
@@ -143,14 +152,16 @@ export const sendScheduledFollowUps = inngest.createFunction(
             }
           }
 
-          const result = await sendEmail(user as User, {
-            to: email.contact.email,
-            subject: email.subject,
-            body: email.body_final || email.body_draft,
-            signature,
-            threadId: email.gmail_thread_id,
-            inReplyToMessageId,
-          });
+          const result = email.gmail_draft_id
+            ? await sendDraft(user as User, email.gmail_draft_id)
+            : await sendEmail(user as User, {
+                to: email.contact.email,
+                subject: email.subject,
+                body: storedBody,
+                signature,
+                threadId: email.gmail_thread_id,
+                inReplyToMessageId,
+              });
 
           // Update email as sent
           await supabaseAdmin

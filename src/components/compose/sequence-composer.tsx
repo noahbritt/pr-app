@@ -511,7 +511,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     </div>
                     <p className="font-medium text-gray-900 mb-1">{email.subject}</p>
                     <p className="text-sm text-gray-600 line-clamp-2">
-                      {email.body_final || email.body_draft}
+                      {email.body_final || email.body_draft || "Content stored in Gmail only"}
                     </p>
                   </div>
                 ))}
@@ -537,7 +537,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     </div>
                     <p className="font-medium text-gray-900 mb-1">{email.subject}</p>
                     <p className="text-sm text-gray-600 line-clamp-2">
-                      {email.body_final || email.body_draft}
+                      {email.body_final || email.body_draft || "Content stored in Gmail draft only"}
                     </p>
                   </div>
                 ))}

@@ -1,0 +1,68 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "CoffeePing privacy policy and data handling practices.",
+};
+
+export default function PrivacyPage() {
+  return (
+    <div className="min-h-screen bg-[#0A0A0F] text-white">
+      <main className="mx-auto max-w-4xl px-6 py-16 md:py-24">
+        <div className="mb-10">
+          <Link href="/" className="text-sm text-blue-400 hover:text-blue-300">
+            Back to Home
+          </Link>
+        </div>
+
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Privacy Policy</h1>
+        <p className="mt-3 text-sm text-white/50">Last updated: March 2, 2026</p>
+
+        <div className="mt-10 space-y-8 text-white/80">
+          <section>
+            <h2 className="text-xl font-semibold text-white">What We Collect</h2>
+            <p className="mt-3 leading-relaxed">
+              We collect account information (name, email, auth identifiers), networking data you add
+              (contacts, notes, flags), and operational metadata needed to run the product.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-white">Email Content Handling</h2>
+            <p className="mt-3 leading-relaxed">
+              CoffeePing does not persist outbound email body content in its own database. Scheduled
+              messages are stored as drafts in your Gmail account. Sent messages remain in your Gmail
+              mailbox. CoffeePing stores message metadata (for example subject, status, timestamps,
+              thread/message IDs) to power workflow automation.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-white">Gmail Access</h2>
+            <p className="mt-3 leading-relaxed">
+              We request only the Gmail permissions required for product functionality (sending email and
+              reply-detection metadata). We do not fetch full inbox content for general reading.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-white">Security</h2>
+            <p className="mt-3 leading-relaxed">
+              OAuth credentials are encrypted at rest using AES-256-GCM. Access controls and audit
+              logging are applied to sensitive operations.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-white">Your Rights</h2>
+            <p className="mt-3 leading-relaxed">
+              You can export your account data and request account deletion from within the app. Deletion
+              removes your CoffeePing data, subject to required legal retention obligations.
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

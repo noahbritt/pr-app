@@ -1,14 +1,10 @@
 import { supabaseAdmin } from "@/lib/supabase/server";
 
-const DAILY_EMAIL_LIMIT = 50;
-const HOURLY_EMAIL_LIMIT = 10;
 const MIN_SEND_INTERVAL_MS = 5000; // 5 seconds between sends
 
 interface EmailSafetyCheck {
   canSend: boolean;
   reason?: string;
-  emailsSentToday?: number;
-  emailsSentThisHour?: number;
 }
 
 /**
@@ -20,43 +16,6 @@ export async function checkEmailSafety(
   contactId?: string
 ): Promise<EmailSafetyCheck> {
   const now = new Date();
-  const startOfDay = new Date(now);
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const startOfHour = new Date(now);
-  startOfHour.setMinutes(0, 0, 0);
-
-  // Check daily limit
-  const { count: dailyCount } = await supabaseAdmin
-    .from("emails")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("status", "sent")
-    .gte("actual_sent_at", startOfDay.toISOString());
-
-  if ((dailyCount || 0) >= DAILY_EMAIL_LIMIT) {
-    return {
-      canSend: false,
-      reason: `Daily email limit reached (${DAILY_EMAIL_LIMIT} emails). Try again tomorrow.`,
-      emailsSentToday: dailyCount || 0,
-    };
-  }
-
-  // Check hourly limit
-  const { count: hourlyCount } = await supabaseAdmin
-    .from("emails")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("status", "sent")
-    .gte("actual_sent_at", startOfHour.toISOString());
-
-  if ((hourlyCount || 0) >= HOURLY_EMAIL_LIMIT) {
-    return {
-      canSend: false,
-      reason: `Hourly email limit reached (${HOURLY_EMAIL_LIMIT} emails). Please wait before sending more.`,
-      emailsSentThisHour: hourlyCount || 0,
-    };
-  }
 
   // Check for recent send to same recipient (prevent duplicate sends)
   const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000);
@@ -113,8 +72,6 @@ export async function checkEmailSafety(
 
   return {
     canSend: true,
-    emailsSentToday: dailyCount || 0,
-    emailsSentThisHour: hourlyCount || 0,
   };
 }
 
