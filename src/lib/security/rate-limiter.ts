@@ -21,10 +21,15 @@ export const RATE_LIMITS = {
     maxRequests: 20,
     windowMs: 60 * 60 * 1000, // 1 hour
   },
-  EMAIL_SEND: {
-    actionType: "email_send",
-    maxRequests: 30,
+  EMAIL_SEND_DAILY: {
+    actionType: "email_send_daily",
+    maxRequests: 100,
     windowMs: 24 * 60 * 60 * 1000, // 1 day
+  },
+  EMAIL_SEND_HOURLY: {
+    actionType: "email_send_hourly",
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000, // 1 hour
   },
 } satisfies Record<string, RateLimitConfig>;
 

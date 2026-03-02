@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
-import { createDraft, sendEmail } from "@/lib/gmail/client";
+import { createDraft, deleteDraft, sendEmail } from "@/lib/gmail/client";
 import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import { addBusinessDays, isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
 import type { UserPreferences } from "@/types/database";
@@ -53,6 +54,39 @@ export async function POST(request: NextRequest) {
     }
 
     const { contactId, followUpDelayDays, maxFollowUps, emails } = validationResult.data;
+
+    // Anti-abuse send ceilings (hourly + daily). These are not pricing/plan limits.
+    const hourlyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_HOURLY);
+    if (!hourlyLimit.allowed) {
+      if (hourlyLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Send guard temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const retryAfter = Math.ceil((hourlyLimit.retryAfterMs || 3600000) / 1000);
+      return NextResponse.json(
+        { error: "Too many emails sent this hour. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
+    const dailyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_DAILY);
+    if (!dailyLimit.allowed) {
+      if (dailyLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Send guard temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const retryAfter = Math.ceil((dailyLimit.retryAfterMs || 86400000) / 1000);
+      return NextResponse.json(
+        { error: "Daily outbound email safety limit reached. Please try again tomorrow." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
 
     // Verify contact belongs to user and has no active sequence
     const { data: contact, error: contactError } = await supabaseAdmin
@@ -230,7 +264,7 @@ export async function POST(request: NextRequest) {
         inReplyToMessageId: gmailMessageId,
       });
 
-      await supabaseAdmin.from("emails").insert({
+      const { error: insertError } = await supabaseAdmin.from("emails").insert({
         sequence_id: sequence.id,
         contact_id: contactId,
         user_id: user.id,
@@ -243,6 +277,15 @@ export async function POST(request: NextRequest) {
         gmail_thread_id: gmailThreadId, // Use same thread
         gmail_draft_id: draft.draftId,
       });
+
+      if (insertError) {
+        try {
+          await deleteDraft(user, draft.draftId);
+        } catch (cleanupError) {
+          console.error("Failed to cleanup orphaned Gmail draft:", cleanupError);
+        }
+        throw new Error("Failed to persist scheduled follow-up");
+      }
     }
 
     // Update contact status

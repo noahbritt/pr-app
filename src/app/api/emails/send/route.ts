@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/gmail/client";
 import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
@@ -46,6 +47,39 @@ export async function POST(request: NextRequest) {
     }
 
     const { contactId, subject, body: emailBody, stepNumber, sequenceId } = validationResult.data;
+
+    // Anti-abuse send ceilings (hourly + daily). These are not pricing/plan limits.
+    const hourlyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_HOURLY);
+    if (!hourlyLimit.allowed) {
+      if (hourlyLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Send guard temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const retryAfter = Math.ceil((hourlyLimit.retryAfterMs || 3600000) / 1000);
+      return NextResponse.json(
+        { error: "Too many emails sent this hour. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
+    const dailyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_DAILY);
+    if (!dailyLimit.allowed) {
+      if (dailyLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Send guard temporarily unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const retryAfter = Math.ceil((dailyLimit.retryAfterMs || 86400000) / 1000);
+      return NextResponse.json(
+        { error: "Daily outbound email safety limit reached. Please try again tomorrow." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
 
     // Fetch contact
     const { data: contact, error: contactError } = await supabaseAdmin

@@ -182,6 +182,15 @@ export async function sendDraft(
   };
 }
 
+// Delete a Gmail draft (best-effort cleanup path when DB persistence fails).
+export async function deleteDraft(user: User, draftId: string): Promise<void> {
+  const gmail = await getGmailClient(user);
+  await gmail.users.drafts.delete({
+    userId: "me",
+    id: draftId,
+  });
+}
+
 // SECURITY: Uses format:"metadata" — only fetches headers, never email content.
 // Get messages in a thread
 export async function getThreadMessages(user: User, threadId: string) {

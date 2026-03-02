@@ -30,19 +30,22 @@ Internal security documentation for the CoffeePing development team.
 | Scope | Purpose | Justification |
 |-------|---------|---------------|
 | `gmail.send` | Send emails on behalf of users | Core app feature |
+| `gmail.compose` | Create scheduled Gmail drafts | Required for privacy-preserving scheduled follow-ups |
 | `gmail.metadata` | Check thread headers for reply detection | Uses `format: "metadata"` only — zero email content accessed |
 | `userinfo.email` | Verify user's email address | Needed for From header |
 
 ### What We Store
 - User profile (name, email, preferences)
 - Contacts and context flags
-- Email subjects and bodies **only for emails composed in CoffeePing**
+- Email subjects and send metadata (status/timestamps/thread IDs)
+- Gmail draft IDs for scheduled follow-ups
 - Gmail thread/message IDs for threading
 - Audit log of send attempts (subject + metadata, never body content)
 
 ### What We Never Store
 - Content of emails the user receives
 - Email bodies from the user's inbox
+- Outbound email body content in CoffeePing application tables
 - Passwords (auth handled by Clerk)
 
 ## Authentication & Authorization
@@ -57,12 +60,12 @@ Internal security documentation for the CoffeePing development team.
 ### Persistent Rate Limits
 - **File:** `src/lib/security/rate-limiter.ts`
 - Uses Postgres `increment_rate_limit()` function for atomic, race-condition-free counting.
-- `EMAIL_GENERATE`: 20 requests per hour
-- `EMAIL_SEND`: 30 sends per day
+- `EMAIL_GENERATE`: 20 requests per minute (burst guard)
+- `EMAIL_SEND_HOURLY`: 20 sends per hour (anti-abuse guard)
+- `EMAIL_SEND_DAILY`: 100 sends per day (anti-abuse guard)
 
 ### Email Safety Limits
 - **File:** `src/lib/security/email-safety.ts`
-- 50 emails/day, 10 emails/hour per user
 - 5-minute cooldown per contact
 - 5-second minimum interval between any sends
 

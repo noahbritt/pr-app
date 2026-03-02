@@ -132,6 +132,7 @@ export async function PUT(
       .from("contacts")
       .update(updateData)
       .eq("id", id)
+      .eq("user_id", user.id)
       .select()
       .single();
 
@@ -186,7 +187,8 @@ export async function DELETE(
     const { error } = await supabaseAdmin
       .from("contacts")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", user.id);
 
     if (error) {
       console.error("Error deleting contact:", error);

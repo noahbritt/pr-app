@@ -13,6 +13,7 @@ const generateEmailSchema = z.object({
   feedback: z.string().max(2000).optional(),
   previousEmails: z
     .array(z.object({ subject: z.string().max(500), body: z.string().max(10000) }))
+    .max(10)
     .optional(),
 });
 
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
       if (emails) {
         previousEmails = emails.map((email) => ({
           subject: email.subject,
-          body: "",
+          body: "[Prior body unavailable in privacy mode; follow-up should rely on subject/thread context only.]",
         }));
       }
     }
