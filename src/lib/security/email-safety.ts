@@ -118,6 +118,7 @@ export async function checkEmailSafety(
   };
 }
 
+// SECURITY: Audit log stores subject for traceability but never stores email body content.
 /**
  * Log email send attempt for audit trail
  */

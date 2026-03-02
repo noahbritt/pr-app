@@ -119,6 +119,7 @@ export const sendScheduledFollowUps = inngest.createFunction(
           }
         }
 
+        // SECURITY: Do not log email body content. Only log metadata (IDs, step numbers, status).
         // Send the email
         try {
           const preferences = user.preferences as UserPreferences | null;

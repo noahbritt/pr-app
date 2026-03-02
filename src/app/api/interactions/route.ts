@@ -19,7 +19,7 @@ const createInteractionSchema = z.object({
   durationMinutes: z.number().int().min(1).max(480).optional(),
   summary: z.string().max(500).optional(),
   notes: z.string().max(5000).optional(),
-  followUpItems: z.array(z.string()).optional(),
+  followUpItems: z.array(z.string().max(500)).max(20).optional(),
 });
 
 // GET /api/interactions?contactId=xxx - Get interactions for a contact

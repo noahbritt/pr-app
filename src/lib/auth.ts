@@ -1,6 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "./supabase/server";
-import { encryptToken } from "@/lib/security/token-encryption";
+import { encryptToken, CURRENT_KEY_VERSION } from "@/lib/security/encryption";
 import type { User } from "@/types/database";
 
 // Get or create user in our database
@@ -68,8 +68,13 @@ export async function updateUserGoogleTokens(
   accessToken: string,
   refreshToken?: string
 ): Promise<boolean> {
-  const updateData: { google_access_token: string; google_refresh_token?: string } = {
+  const updateData: {
+    google_access_token: string;
+    google_refresh_token?: string;
+    encryption_key_version: number;
+  } = {
     google_access_token: encryptToken(accessToken),
+    encryption_key_version: CURRENT_KEY_VERSION,
   };
 
   if (refreshToken) {

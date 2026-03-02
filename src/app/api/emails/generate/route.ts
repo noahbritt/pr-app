@@ -3,37 +3,16 @@ import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { generateEmail } from "@/lib/ai/email-generator";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
-// Simple in-memory rate limiting (in production, use Redis)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 10; // requests
-const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
-
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now();
-  const userLimit = rateLimitMap.get(userId);
-
-  if (!userLimit || userLimit.resetAt < now) {
-    rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW });
-    return true;
-  }
-
-  if (userLimit.count >= RATE_LIMIT) {
-    return false;
-  }
-
-  userLimit.count++;
-  return true;
-}
-
 const generateEmailSchema = z.object({
   contactId: z.string().uuid(),
-  stepNumber: z.number().int().min(0).default(0),
-  feedback: z.string().optional(),
+  stepNumber: z.number().int().min(0).max(10).default(0),
+  feedback: z.string().max(2000).optional(),
   previousEmails: z
-    .array(z.object({ subject: z.string(), body: z.string() }))
+    .array(z.object({ subject: z.string().max(500), body: z.string().max(10000) }))
     .optional(),
 });
 
@@ -50,10 +29,15 @@ export async function POST(request: NextRequest) {
     }
 
     // Check rate limit
-    if (!checkRateLimit(user.id)) {
+    const rateLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_GENERATE);
+    if (!rateLimit.allowed) {
+      const retryAfter = Math.ceil((rateLimit.retryAfterMs || 3600000) / 1000);
       return NextResponse.json(
-        { error: "Rate limit exceeded. Please wait a minute before generating more emails." },
-        { status: 429 }
+        { error: "Rate limit exceeded. Please wait before generating more emails." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfter) },
+        }
       );
     }
 

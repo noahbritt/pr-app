@@ -15,11 +15,11 @@ const startSequenceSchema = z.object({
   emails: z.array(
     z.object({
       stepNumber: z.number().int().min(0),
-      subject: z.string().min(1),
-      body: z.string().min(1),
+      subject: z.string().min(1).max(500),
+      body: z.string().min(1).max(10000),
       scheduledSendAt: z.string().datetime().optional(),
     })
-  ).min(1),
+  ).min(1).max(6),
 });
 
 export async function POST(request: NextRequest) {

@@ -4,13 +4,14 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/gmail/client";
 import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
 const sendEmailSchema = z.object({
   contactId: z.string().uuid(),
-  subject: z.string().min(1, "Subject is required"),
-  body: z.string().min(1, "Email body is required"),
+  subject: z.string().min(1, "Subject is required").max(500),
+  body: z.string().min(1, "Email body is required").max(10000),
   stepNumber: z.number().int().min(0).default(0),
   sequenceId: z.string().uuid().optional(),
 });
@@ -46,6 +47,19 @@ export async function POST(request: NextRequest) {
     }
 
     const { contactId, subject, body: emailBody, stepNumber, sequenceId } = validationResult.data;
+
+    // Hard daily ceiling — complements per-contact limits in checkEmailSafety
+    const rateLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND);
+    if (!rateLimit.allowed) {
+      const retryAfter = Math.ceil((rateLimit.retryAfterMs || 86400000) / 1000);
+      return NextResponse.json(
+        { error: "Daily email send limit reached. Please try again tomorrow." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfter) },
+        }
+      );
+    }
 
     // Fetch contact
     const { data: contact, error: contactError } = await supabaseAdmin
@@ -162,6 +176,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // SECURITY: Log metadata only — never log email body content.
     // Log send attempt
     await logEmailAudit(user.id, "send_attempted", {
       contactId,

@@ -1,0 +1,101 @@
+# CoffeePing Security
+
+Internal security documentation for the CoffeePing development team.
+
+## Encryption
+
+### Token Encryption (AES-256-GCM)
+- **File:** `src/lib/security/token-encryption.ts`
+- Google OAuth access and refresh tokens are encrypted before storage using AES-256-GCM.
+- Format: `enc:base64(iv + authTag + ciphertext)` — 12-byte IV, 16-byte auth tag.
+- The encryption key is derived from `TOKEN_ENCRYPTION_KEY` via SHA-256.
+- Backward compatibility: plaintext tokens (without the `enc:` prefix) are returned as-is during decryption.
+
+### Key Rotation
+- **File:** `src/lib/security/encryption.ts`
+- `encryption_key_version` column tracks which key version encrypted each user's tokens.
+- To rotate keys:
+  1. Set the new key in `TOKEN_ENCRYPTION_KEY`.
+  2. Bump `CURRENT_KEY_VERSION` in `encryption.ts`.
+  3. Run a migration script that re-encrypts tokens where `encryption_key_version < CURRENT_KEY_VERSION`.
+- `needsReEncryption()` helper identifies users that need re-encryption.
+
+### OAuth State Signing
+- **File:** `src/lib/security/oauth-state.ts`
+- OAuth state parameter is HMAC-SHA256 signed to prevent CSRF during the Google OAuth flow.
+
+## Data Handling
+
+### Gmail API Scopes
+| Scope | Purpose | Justification |
+|-------|---------|---------------|
+| `gmail.send` | Send emails on behalf of users | Core app feature |
+| `gmail.metadata` | Check thread headers for reply detection | Uses `format: "metadata"` only — zero email content accessed |
+| `userinfo.email` | Verify user's email address | Needed for From header |
+
+### What We Store
+- User profile (name, email, preferences)
+- Contacts and context flags
+- Email subjects and bodies **only for emails composed in CoffeePing**
+- Gmail thread/message IDs for threading
+- Audit log of send attempts (subject + metadata, never body content)
+
+### What We Never Store
+- Content of emails the user receives
+- Email bodies from the user's inbox
+- Passwords (auth handled by Clerk)
+
+## Authentication & Authorization
+
+- **Clerk** handles all user authentication (sign-up, sign-in, session management).
+- `clerkMiddleware` protects all routes except explicitly public ones.
+- **Row Level Security (RLS)** is enabled on all Supabase tables. Users can only access their own data.
+- API routes additionally verify `user_id` ownership before any data mutation.
+
+## Rate Limiting
+
+### Persistent Rate Limits
+- **File:** `src/lib/security/rate-limiter.ts`
+- Uses Postgres `increment_rate_limit()` function for atomic, race-condition-free counting.
+- `EMAIL_GENERATE`: 20 requests per hour
+- `EMAIL_SEND`: 30 sends per day
+
+### Email Safety Limits
+- **File:** `src/lib/security/email-safety.ts`
+- 50 emails/day, 10 emails/hour per user
+- 5-minute cooldown per contact
+- 5-second minimum interval between any sends
+
+## Input Validation
+
+- All API routes use Zod schemas with `.max()` constraints.
+- PostgREST filter injection is prevented by stripping metacharacters from search params.
+- Contact search capped at 100 characters.
+
+## Security Headers
+
+Configured in `next.config.ts`:
+- `Strict-Transport-Security` (HSTS)
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `X-XSS-Protection: 1; mode=block`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+## GDPR Compliance
+
+- **Data Export:** `GET /api/user/export-data` — returns all user data as JSON download.
+- **Account Deletion:** `DELETE /api/user/delete-account` — revokes Google tokens and deletes user (cascading to all related data).
+- Consent tracking via `gdpr_consent_at`, `gdpr_consent_version`, `data_processing_agreed` columns.
+
+## Incident Response
+
+1. **Identify** the scope of the issue (data leak, unauthorized access, etc.).
+2. **Contain** by revoking affected tokens and disabling compromised accounts.
+3. **Rotate** the `TOKEN_ENCRYPTION_KEY` if encryption is compromised (see Key Rotation above).
+4. **Notify** affected users within 72 hours per GDPR requirements.
+5. **Document** the incident, root cause, and remediation steps.
+
+## Vulnerability Reporting
+
+Security issues should be reported to **security@coffeeping.com**.

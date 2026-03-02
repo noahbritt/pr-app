@@ -1,0 +1,67 @@
+import { supabaseAdmin } from "@/lib/supabase/server";
+
+interface RateLimitConfig {
+  actionType: string;
+  maxRequests: number;
+  windowMs: number;
+}
+
+interface RateLimitResult {
+  allowed: boolean;
+  current: number;
+  limit: number;
+  retryAfterMs?: number;
+}
+
+/** Pre-defined rate limit configurations. */
+export const RATE_LIMITS = {
+  EMAIL_GENERATE: {
+    actionType: "email_generate",
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000, // 1 hour
+  },
+  EMAIL_SEND: {
+    actionType: "email_send",
+    maxRequests: 30,
+    windowMs: 24 * 60 * 60 * 1000, // 1 day
+  },
+} satisfies Record<string, RateLimitConfig>;
+
+/**
+ * Check and increment a persistent rate limit using Postgres.
+ * Uses the `increment_rate_limit()` RPC function for atomic upsert.
+ */
+export async function checkRateLimit(
+  userId: string,
+  config: RateLimitConfig
+): Promise<RateLimitResult> {
+  const now = Date.now();
+  // Align window start to a fixed boundary so concurrent requests share the same row
+  const windowStart = new Date(now - (now % config.windowMs)).toISOString();
+
+  const { data, error } = await supabaseAdmin.rpc("increment_rate_limit", {
+    p_user_id: userId,
+    p_action_type: config.actionType,
+    p_window_start: windowStart,
+  });
+
+  if (error) {
+    // Fail open — don't block users if the rate limit check itself fails
+    console.error("Rate limit check failed:", error);
+    return { allowed: true, current: 0, limit: config.maxRequests };
+  }
+
+  const currentCount = data as number;
+
+  if (currentCount > config.maxRequests) {
+    const retryAfterMs = config.windowMs - (now % config.windowMs);
+    return {
+      allowed: false,
+      current: currentCount,
+      limit: config.maxRequests,
+      retryAfterMs,
+    };
+  }
+
+  return { allowed: true, current: currentCount, limit: config.maxRequests };
+}

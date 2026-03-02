@@ -6,16 +6,16 @@ import { z } from "zod";
 
 // Validation schema for updating a contact
 const updateContactSchema = z.object({
-  first_name: z.string().min(1).optional(),
-  last_name: z.string().min(1).optional(),
-  email: z.string().email().optional(),
-  firm: z.string().min(1).optional(),
-  title: z.string().min(1).optional(),
-  group_name: z.string().optional().nullable(),
-  school: z.string().optional().nullable(),
-  linkedin_url: z.string().url().optional().nullable().or(z.literal("")),
-  tags: z.array(z.string()).optional(),
-  notes: z.string().optional().nullable(),
+  first_name: z.string().min(1).max(100).optional(),
+  last_name: z.string().min(1).max(100).optional(),
+  email: z.string().email().max(254).optional(),
+  firm: z.string().min(1).max(200).optional(),
+  title: z.string().min(1).max(200).optional(),
+  group_name: z.string().max(200).optional().nullable(),
+  school: z.string().max(200).optional().nullable(),
+  linkedin_url: z.string().url().max(500).optional().nullable().or(z.literal("")),
+  tags: z.array(z.string().max(50)).max(20).optional(),
+  notes: z.string().max(5000).optional().nullable(),
   status: z
     .enum([
       "not_contacted",
@@ -26,7 +26,7 @@ const updateContactSchema = z.object({
       "passed",
     ])
     .optional(),
-  status_notes: z.string().optional().nullable(),
+  status_notes: z.string().max(1000).optional().nullable(),
 });
 
 // GET /api/contacts/[id] - Get a single contact

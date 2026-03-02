@@ -11,6 +11,7 @@ function getOAuth2Client() {
   );
 }
 
+// SECURITY: Never log decrypted tokens, email bodies, or raw OAuth credentials.
 // Get the Gmail client for a user
 export async function getGmailClient(user: User) {
   if (!user.google_access_token) {
@@ -87,6 +88,7 @@ interface SendEmailResult {
   threadId: string;
 }
 
+// SECURITY: Do not log email body, subject, or recipient PII in production logs.
 // Send an email
 export async function sendEmail(
   user: User,
@@ -121,6 +123,7 @@ export async function sendEmail(
   };
 }
 
+// SECURITY: Uses format:"metadata" — only fetches headers, never email content.
 // Get messages in a thread
 export async function getThreadMessages(user: User, threadId: string) {
   const gmail = await getGmailClient(user);

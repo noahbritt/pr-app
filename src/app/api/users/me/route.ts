@@ -5,19 +5,21 @@ import { getOrCreateUser } from "@/lib/auth";
 import { z } from "zod";
 
 const updateUserSchema = z.object({
-  full_name: z.string().min(1).optional(),
+  full_name: z.string().min(1).max(200).optional(),
   preferences: z
     .object({
-      school: z.string().optional(),
-      graduation_year: z.string().optional(),
-      major: z.string().optional(),
-      background_summary: z.string().optional(),
+      school: z.string().max(200).optional(),
+      graduation_year: z.string().max(20).optional(),
+      major: z.string().max(200).optional(),
+      background_summary: z.string().max(2000).optional(),
       default_follow_up_delay: z.number().int().min(1).max(30).optional(),
       max_follow_ups: z.number().int().min(1).max(5).optional(),
-      email_signature: z.string().optional(),
+      email_signature: z.string().max(1000).optional(),
       onboarding_completed: z.boolean().optional(),
     })
     .optional(),
+  gdpr_consent_version: z.string().max(20).optional(),
+  data_processing_agreed: z.boolean().optional(),
 });
 
 // GET /api/users/me - Get current user
@@ -72,14 +74,19 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const updateData = validationResult.data;
+    const updateData: Record<string, unknown> = { ...validationResult.data };
 
     // Merge preferences if provided
     if (updateData.preferences) {
       updateData.preferences = {
         ...(user.preferences || {}),
-        ...updateData.preferences,
-      } as typeof updateData.preferences;
+        ...(updateData.preferences as Record<string, unknown>),
+      };
+    }
+
+    // Auto-set gdpr_consent_at when consent fields are provided
+    if (updateData.gdpr_consent_version || updateData.data_processing_agreed) {
+      updateData.gdpr_consent_at = new Date().toISOString();
     }
 
     const { data, error } = await supabaseAdmin

@@ -20,7 +20,7 @@ const updateInteractionSchema = z.object({
   durationMinutes: z.number().int().min(1).max(480).optional().nullable(),
   summary: z.string().max(500).optional().nullable(),
   notes: z.string().max(5000).optional().nullable(),
-  followUpItems: z.array(z.string()).optional().nullable(),
+  followUpItems: z.array(z.string().max(500)).max(20).optional().nullable(),
 });
 
 interface RouteParams {

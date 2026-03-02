@@ -56,7 +56,11 @@ export interface User {
   full_name: string;
   google_access_token: string | null;
   google_refresh_token: string | null;
+  encryption_key_version: number | null;
   preferences: UserPreferences | null;
+  gdpr_consent_at: string | null;
+  gdpr_consent_version: string | null;
+  data_processing_agreed: boolean | null;
   created_at: string;
   updated_at: string;
 }

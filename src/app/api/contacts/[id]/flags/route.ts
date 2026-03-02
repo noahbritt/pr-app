@@ -15,7 +15,7 @@ const createFlagSchema = z.object({
     "previous_interaction",
     "custom",
   ]),
-  flag_value: z.string().min(1, "Flag value is required"),
+  flag_value: z.string().min(1, "Flag value is required").max(500),
 });
 
 // POST /api/contacts/[id]/flags - Add a context flag to a contact

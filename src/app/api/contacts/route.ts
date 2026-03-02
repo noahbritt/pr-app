@@ -4,18 +4,23 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { z } from "zod";
 
+/** Strip PostgREST filter metacharacters and cap length to prevent filter injection. */
+function sanitizeSearchParam(raw: string): string {
+  return raw.replace(/[,.()"'\\]/g, "").slice(0, 100);
+}
+
 // Validation schema for creating a contact
 const createContactSchema = z.object({
-  first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().min(1, "Last name is required"),
-  email: z.string().email("Invalid email address"),
-  firm: z.string().min(1, "Firm is required"),
-  title: z.string().min(1, "Title is required"),
-  group_name: z.string().optional(),
-  school: z.string().optional(),
-  linkedin_url: z.string().url().optional().or(z.literal("")),
-  tags: z.array(z.string()).optional(),
-  notes: z.string().optional(),
+  first_name: z.string().min(1, "First name is required").max(100),
+  last_name: z.string().min(1, "Last name is required").max(100),
+  email: z.string().email("Invalid email address").max(254),
+  firm: z.string().min(1, "Firm is required").max(200),
+  title: z.string().min(1, "Title is required").max(200),
+  group_name: z.string().max(200).optional(),
+  school: z.string().max(200).optional(),
+  linkedin_url: z.string().url().max(500).optional().or(z.literal("")),
+  tags: z.array(z.string().max(50)).max(20).optional(),
+  notes: z.string().max(5000).optional(),
 });
 
 // GET /api/contacts - List all contacts for the current user
@@ -52,8 +57,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (search) {
+      const sanitized = sanitizeSearchParam(search);
       query = query.or(
-        `first_name.ilike.%${search}%,last_name.ilike.%${search}%,email.ilike.%${search}%,firm.ilike.%${search}%`
+        `first_name.ilike.%${sanitized}%,last_name.ilike.%${sanitized}%,email.ilike.%${sanitized}%,firm.ilike.%${sanitized}%`
       );
     }
 
