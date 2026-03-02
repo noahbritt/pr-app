@@ -31,6 +31,13 @@ export async function POST(request: NextRequest) {
     // Check rate limit
     const rateLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_GENERATE);
     if (!rateLimit.allowed) {
+      if (rateLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Rate limiter unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
       const retryAfter = Math.ceil((rateLimit.retryAfterMs || 3600000) / 1000);
       return NextResponse.json(
         { error: "Rate limit exceeded. Please wait before generating more emails." },

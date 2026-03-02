@@ -51,6 +51,13 @@ export async function POST(request: NextRequest) {
     // Hard daily ceiling — complements per-contact limits in checkEmailSafety
     const rateLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND);
     if (!rateLimit.allowed) {
+      if (rateLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Rate limiter unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
       const retryAfter = Math.ceil((rateLimit.retryAfterMs || 86400000) / 1000);
       return NextResponse.json(
         { error: "Daily email send limit reached. Please try again tomorrow." },

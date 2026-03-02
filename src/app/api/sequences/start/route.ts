@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/gmail/client";
 import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import { addBusinessDays, isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
 import type { UserPreferences } from "@/types/database";
@@ -53,6 +54,26 @@ export async function POST(request: NextRequest) {
     }
 
     const { contactId, followUpDelayDays, maxFollowUps, emails } = validationResult.data;
+
+    // Hard daily ceiling — uses atomic persistent limiter to prevent race-condition sends
+    const rateLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND);
+    if (!rateLimit.allowed) {
+      if (rateLimit.reason === "backend_error") {
+        return NextResponse.json(
+          { error: "Rate limiter unavailable. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+
+      const retryAfter = Math.ceil((rateLimit.retryAfterMs || 86400000) / 1000);
+      return NextResponse.json(
+        { error: "Daily email send limit reached. Please try again tomorrow." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfter) },
+        }
+      );
+    }
 
     // Verify contact belongs to user and has no active sequence
     const { data: contact, error: contactError } = await supabaseAdmin

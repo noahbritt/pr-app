@@ -15,8 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CoffeePing - Networking CRM for Investment Banking",
-  description: "AI-powered email outreach tool for college students breaking into investment banking",
+  title: {
+    default: "CoffeePing — Land More Coffee Chats with AI-Powered Networking",
+    template: "%s | CoffeePing",
+  },
+  description:
+    "The networking CRM for students breaking into investment banking and consulting. AI-generated emails, automated follow-ups, and pipeline tracking. No credits, no limits.",
 };
 
 export default function RootLayout({

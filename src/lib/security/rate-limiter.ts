@@ -11,6 +11,7 @@ interface RateLimitResult {
   current: number;
   limit: number;
   retryAfterMs?: number;
+  reason?: "limit_exceeded" | "backend_error";
 }
 
 /** Pre-defined rate limit configurations. */
@@ -46,9 +47,16 @@ export async function checkRateLimit(
   });
 
   if (error) {
-    // Fail open — don't block users if the rate limit check itself fails
+    // Fail closed for safety. If limiter backend is unavailable,
+    // we should not continue high-risk operations like email send.
     console.error("Rate limit check failed:", error);
-    return { allowed: true, current: 0, limit: config.maxRequests };
+    return {
+      allowed: false,
+      current: 0,
+      limit: config.maxRequests,
+      retryAfterMs: 60_000,
+      reason: "backend_error",
+    };
   }
 
   const currentCount = data as number;
@@ -60,6 +68,7 @@ export async function checkRateLimit(
       current: currentCount,
       limit: config.maxRequests,
       retryAfterMs,
+      reason: "limit_exceeded",
     };
   }
 

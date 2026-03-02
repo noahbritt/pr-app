@@ -205,8 +205,10 @@ Final follow-up guidelines:
       body: stripTrailingSignature(parsed.body),
     };
   } catch {
-    // If parsing fails, try to extract subject and body from the text
-    console.error("Failed to parse AI response as JSON:", textContent.text);
+    // Avoid logging model output directly because it may contain PII.
+    console.error("Failed to parse AI response as JSON", {
+      responseLength: textContent.text.length,
+    });
     throw new Error("Failed to parse AI response");
   }
 }
