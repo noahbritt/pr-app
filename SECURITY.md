@@ -77,8 +77,8 @@ Internal security documentation for the CoffeePing development team.
 
 ## Security Headers
 
-Configured in `src/proxy.ts` and `next.config.ts`:
-- `Content-Security-Policy` with per-request nonce (includes temporary `unsafe-inline` compatibility for Clerk auth pages)
+Configured in `next.config.ts`:
+- `Content-Security-Policy` (includes `unsafe-inline` compatibility for Clerk auth pages)
 - `Strict-Transport-Security` (HSTS)
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
