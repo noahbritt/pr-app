@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import type { ContactStatus } from "@/types/database";
+import { toast } from "sonner";
 
 interface StatusUpdateDialogProps {
   open: boolean;
@@ -54,6 +55,9 @@ export function StatusUpdateDialog({
       await onUpdate(selectedStatus, notes || undefined);
       setNotes("");
       onOpenChange(false);
+    } catch (error) {
+      console.error("Failed to update status:", error);
+      toast.error("Failed to update contact status");
     } finally {
       setIsSubmitting(false);
     }

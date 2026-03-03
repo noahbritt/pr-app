@@ -141,6 +141,7 @@ function EmailCard({ email }: { email: Email }) {
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
+            aria-label={`${isExpanded ? "Collapse" : "Expand"} email "${email.subject}"`}
           >
             {isExpanded ? (
               <ChevronUp className="h-4 w-4" />

@@ -26,7 +26,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import {
@@ -39,6 +38,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ContactWithSequence, ContextFlag, Email } from "@/types/database";
 import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
+import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
 
 interface SequenceComposerProps {
@@ -411,12 +411,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarFallback className="bg-blue-500/15 text-blue-300">
-                      {contact.first_name[0]}
-                      {contact.last_name[0]}
-                    </AvatarFallback>
-                  </Avatar>
+                  <ContactAvatar
+                    firstName={contact.first_name}
+                    lastName={contact.last_name}
+                  />
                   <div>
                     <p className="font-medium">
                       {contact.first_name} {contact.last_name}
@@ -608,12 +606,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarFallback className="bg-blue-500/15 text-blue-300">
-                    {contact.first_name[0]}
-                    {contact.last_name[0]}
-                  </AvatarFallback>
-                </Avatar>
+                <ContactAvatar
+                  firstName={contact.first_name}
+                  lastName={contact.last_name}
+                />
                 <div>
                   <p className="font-medium">
                     {contact.first_name} {contact.last_name}

@@ -12,7 +12,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Mail, Trash2, Edit, ExternalLink } from "lucide-react";
 import type { ContactWithFlags } from "@/types/database";
 import { CONTACT_STATUS_COLORS, CONTACT_STATUS_LABELS } from "@/constants/statuses";
+import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
 
 export function ContactsList() {
@@ -107,12 +107,11 @@ export function ContactsList() {
                 href={`/contacts/${contact.id}`}
                 className="flex items-center gap-3"
               >
-                <Avatar className="h-10 w-10">
-                  <AvatarFallback className="bg-blue-500/15 text-blue-300">
-                    {contact.first_name[0]}
-                    {contact.last_name[0]}
-                  </AvatarFallback>
-                </Avatar>
+                <ContactAvatar
+                  firstName={contact.first_name}
+                  lastName={contact.last_name}
+                  className="h-10 w-10"
+                />
                 <div>
                   <p className="font-medium text-gray-900">
                     {contact.first_name} {contact.last_name}
@@ -191,12 +190,11 @@ export function ContactsList() {
                     href={`/contacts/${contact.id}`}
                     className="flex items-center gap-3 hover:underline"
                   >
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-blue-500/15 text-blue-300">
-                        {contact.first_name[0]}
-                        {contact.last_name[0]}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ContactAvatar
+                      firstName={contact.first_name}
+                      lastName={contact.last_name}
+                      className="h-10 w-10"
+                    />
                     <div>
                       <p className="font-medium text-gray-900">
                         {contact.first_name} {contact.last_name}

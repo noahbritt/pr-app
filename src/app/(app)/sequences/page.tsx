@@ -27,7 +27,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   MoreHorizontal,
   Play,
@@ -38,6 +37,7 @@ import {
   Plus,
 } from "lucide-react";
 import { SEQUENCE_STATUS_COLORS } from "@/constants/statuses";
+import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
 
 interface SequenceWithRelations {
@@ -227,12 +227,11 @@ export default function SequencesPage() {
                     href={`/contacts/${sequence.contact.id}`}
                     className="flex items-center gap-3"
                   >
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-blue-500/15 text-blue-300">
-                        {sequence.contact.first_name[0]}
-                        {sequence.contact.last_name[0]}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ContactAvatar
+                      firstName={sequence.contact.first_name}
+                      lastName={sequence.contact.last_name}
+                      className="h-10 w-10"
+                    />
                     <div>
                       <p className="font-medium">
                         {sequence.contact.first_name}{" "}
@@ -359,12 +358,11 @@ export default function SequencesPage() {
                         href={`/contacts/${sequence.contact.id}`}
                         className="flex items-center gap-3 hover:underline"
                       >
-                        <Avatar className="h-10 w-10">
-                          <AvatarFallback className="bg-blue-500/15 text-blue-300">
-                            {sequence.contact.first_name[0]}
-                            {sequence.contact.last_name[0]}
-                          </AvatarFallback>
-                        </Avatar>
+                        <ContactAvatar
+                          firstName={sequence.contact.first_name}
+                          lastName={sequence.contact.last_name}
+                          className="h-10 w-10"
+                        />
                         <div>
                           <p className="font-medium">
                             {sequence.contact.first_name}{" "}

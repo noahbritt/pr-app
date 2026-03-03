@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { PRICING_CONFIG } from "@/config/pricing";
 
 const FREE_FEATURES = [
   "5 contacts",
@@ -41,7 +42,7 @@ export function PricingCards() {
         <div className="flex flex-col rounded-2xl border border-white/10 bg-[#12121A] p-8">
           <h3 className="text-lg font-semibold">Free</h3>
           <div className="mt-4 flex items-baseline gap-1">
-            <span className="text-5xl font-bold">$0</span>
+                <span className="text-5xl font-bold">$0</span>
           </div>
           <p className="mt-1 text-sm text-white/40">forever</p>
           <p className="mt-4 text-white/60">Try before you commit</p>
@@ -117,12 +118,12 @@ export function PricingCards() {
           <div className="mt-6 flex items-baseline gap-1">
             {billingPeriod === "season" ? (
               <>
-                <span className="text-5xl font-bold">$49</span>
+                <span className="text-5xl font-bold">${PRICING_CONFIG.seasonPriceUsd}</span>
                 <span className="text-white/40">/one-time</span>
               </>
             ) : (
               <>
-                <span className="text-5xl font-bold">$15</span>
+                <span className="text-5xl font-bold">${PRICING_CONFIG.monthlyPriceUsd}</span>
                 <span className="text-white/40">/mo</span>
               </>
             )}
@@ -130,9 +131,11 @@ export function PricingCards() {
 
           {billingPeriod === "season" ? (
             <div className="mt-2 flex items-center gap-2">
-              <p className="text-sm text-white/60">4 months of full access</p>
+              <p className="text-sm text-white/60">
+                {PRICING_CONFIG.seasonMonths} months of full access
+              </p>
               <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-xs font-semibold text-green-400">
-                SAVE 18%
+                SAVE {PRICING_CONFIG.seasonSavingsPercent}%
               </span>
             </div>
           ) : (
@@ -161,7 +164,7 @@ export function PricingCards() {
             Start Pro
           </Link>
           <p className="mt-3 text-center text-xs text-white/40">
-            7-day free trial &middot; Cancel anytime
+            {PRICING_CONFIG.trialDays}-day free trial &middot; Cancel anytime
           </p>
         </div>
       </div>

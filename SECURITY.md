@@ -18,7 +18,7 @@ Internal security documentation for the CoffeePing development team.
   1. Set the new key in `TOKEN_ENCRYPTION_KEY`.
   2. Bump `CURRENT_KEY_VERSION` in `encryption.ts`.
   3. Run a migration script that re-encrypts tokens where `encryption_key_version < CURRENT_KEY_VERSION`.
-- `needsReEncryption()` helper identifies users that need re-encryption.
+- There is no automatic rotation helper yet; re-encryption should be done via a one-time migration script.
 
 ### OAuth State Signing
 - **File:** `src/lib/security/oauth-state.ts`
@@ -60,7 +60,7 @@ Internal security documentation for the CoffeePing development team.
 ### Persistent Rate Limits
 - **File:** `src/lib/security/rate-limiter.ts`
 - Uses Postgres `increment_rate_limit()` function for atomic, race-condition-free counting.
-- `EMAIL_GENERATE`: 20 requests per minute (burst guard)
+- `EMAIL_GENERATE_BURST`: 20 requests per minute (burst guard)
 - `EMAIL_SEND_HOURLY`: 20 sends per hour (anti-abuse guard)
 - `EMAIL_SEND_DAILY`: 100 sends per day (anti-abuse guard)
 
@@ -77,7 +77,8 @@ Internal security documentation for the CoffeePing development team.
 
 ## Security Headers
 
-Configured in `next.config.ts`:
+Configured in `src/proxy.ts` and `next.config.ts`:
+- `Content-Security-Policy` with per-request nonce (`script-src` does not allow `unsafe-inline`)
 - `Strict-Transport-Security` (HSTS)
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`

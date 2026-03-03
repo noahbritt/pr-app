@@ -318,6 +318,7 @@ export function InteractionsSection({
                           onClick={() =>
                             setExpandedId(isExpanded ? null : interaction.id)
                           }
+                          aria-label={`${isExpanded ? "Collapse" : "Expand"} interaction notes`}
                         >
                           {isExpanded ? (
                             <ChevronUp className="h-4 w-4" />

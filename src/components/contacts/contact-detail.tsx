@@ -18,12 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ContextFlagsSection } from "./context-flags-section";
 import { EditContactDialog } from "./edit-contact-dialog";
 import { EmailTimeline } from "./email-timeline";
 import { StatusUpdateDialog } from "./status-update-dialog";
 import { InteractionsSection } from "./interactions-section";
+import { ContactAvatar } from "@/components/shared/contact-avatar";
 import type { ContactWithSequence, ContactStatus } from "@/types/database";
 import { CONTACT_STATUS_COLORS, CONTACT_STATUS_LABELS } from "@/constants/statuses";
 import { toast } from "sonner";
@@ -156,12 +156,12 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <Avatar className="h-12 w-12 sm:h-14 sm:w-14">
-            <AvatarFallback className="bg-blue-500/15 text-blue-300 text-xl">
-              {contact.first_name[0]}
-              {contact.last_name[0]}
-            </AvatarFallback>
-          </Avatar>
+          <ContactAvatar
+            firstName={contact.first_name}
+            lastName={contact.last_name}
+            className="h-12 w-12 sm:h-14 sm:w-14"
+            fallbackClassName="text-xl"
+          />
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
               {contact.first_name} {contact.last_name}

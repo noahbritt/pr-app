@@ -13,12 +13,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   CONTACT_STATUS_LABELS,
   DASHBOARD_PIPELINE_COLORS,
   DASHBOARD_PIPELINE_STATUSES,
 } from "@/constants/statuses";
+import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
 
 interface DashboardData {
@@ -209,12 +209,12 @@ export default function DashboardPage() {
                 className="flex items-center justify-between rounded-lg bg-white p-3 shadow-sm"
               >
                 <div className="flex items-center gap-3">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-blue-500/15 text-blue-300 text-sm">
-                      {draft.contact.first_name[0]}
-                      {draft.contact.last_name[0]}
-                    </AvatarFallback>
-                  </Avatar>
+                  <ContactAvatar
+                    firstName={draft.contact.first_name}
+                    lastName={draft.contact.last_name}
+                    className="h-8 w-8"
+                    fallbackClassName="text-sm"
+                  />
                   <div>
                     <p className="text-sm font-medium">
                       {draft.step_number === 0
