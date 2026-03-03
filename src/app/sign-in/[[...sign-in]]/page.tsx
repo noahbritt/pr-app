@@ -1,17 +1,18 @@
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { SignIn } from "@clerk/nextjs";
+import { dark } from "@clerk/themes";
 
-export default async function SignInPage() {
-  const { userId } = await auth();
-  if (userId) {
-    redirect("/dashboard");
-  }
-
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
-  const instance = Buffer.from(pk.replace(/^pk_(test|live)_/, ""), "base64")
-    .toString()
-    .replace(/\$$/, "");
-
-  const afterUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/dashboard`;
-  redirect(`https://${instance}/sign-in?redirect_url=${encodeURIComponent(afterUrl)}`);
+export default function SignInPage() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0A0A0F] bg-[radial-gradient(circle_at_top,rgba(59,130,246,0.14),transparent_45%)] p-4">
+      <SignIn
+        appearance={{
+          baseTheme: dark,
+          elements: {
+            rootBox: "mx-auto",
+            card: "bg-[#12121A] border border-white/10",
+          },
+        }}
+      />
+    </div>
+  );
 }

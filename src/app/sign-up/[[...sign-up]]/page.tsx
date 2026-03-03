@@ -1,19 +1,18 @@
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { SignUp } from "@clerk/nextjs";
+import { dark } from "@clerk/themes";
 
-export default async function SignUpPage() {
-  const { userId } = await auth();
-  if (userId) {
-    redirect("/onboarding");
-  }
-
-  // Derive Clerk Account Portal URL from the publishable key.
-  // The key is base64(instance-domain + "$") prefixed with pk_test_ or pk_live_.
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
-  const instance = Buffer.from(pk.replace(/^pk_(test|live)_/, ""), "base64")
-    .toString()
-    .replace(/\$$/, "");
-
-  const afterUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/onboarding`;
-  redirect(`https://${instance}/sign-up?redirect_url=${encodeURIComponent(afterUrl)}`);
+export default function SignUpPage() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0A0A0F] bg-[radial-gradient(circle_at_top,rgba(59,130,246,0.14),transparent_45%)] p-4">
+      <SignUp
+        appearance={{
+          baseTheme: dark,
+          elements: {
+            rootBox: "mx-auto",
+            card: "bg-[#12121A] border border-white/10",
+          },
+        }}
+      />
+    </div>
+  );
 }
