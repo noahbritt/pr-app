@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -9,12 +9,16 @@ import {
   Clock,
   Plus,
   ArrowRight,
-  AlertCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  CONTACT_STATUS_LABELS,
+  DASHBOARD_PIPELINE_COLORS,
+  DASHBOARD_PIPELINE_STATUSES,
+} from "@/constants/statuses";
 import { toast } from "sonner";
 
 interface DashboardData {
@@ -66,43 +70,28 @@ interface DashboardData {
   }>;
 }
 
-const statusLabels: Record<string, string> = {
-  not_contacted: "Not Contacted",
-  emailed: "Emailed",
-  follow_up_sent: "Follow-up Sent",
-  replied: "Replied",
-  meeting_scheduled: "Meeting Scheduled",
-};
-
-const statusColors: Record<string, string> = {
-  not_contacted: "bg-gray-100 border-gray-300",
-  emailed: "bg-blue-50 border-blue-300",
-  follow_up_sent: "bg-yellow-50 border-yellow-300",
-  replied: "bg-green-50 border-green-300",
-  meeting_scheduled: "bg-purple-50 border-purple-300",
-};
-
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchDashboard = async () => {
-      try {
-        const response = await fetch("/api/dashboard");
-        if (!response.ok) throw new Error("Failed to fetch dashboard");
-        const dashboardData = await response.json();
-        setData(dashboardData);
-      } catch (error) {
-        console.error("Error fetching dashboard:", error);
-        toast.error("Failed to load dashboard");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchDashboard();
+  const fetchDashboard = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch("/api/dashboard");
+      if (!response.ok) throw new Error("Failed to fetch dashboard");
+      const dashboardData = await response.json();
+      setData(dashboardData);
+    } catch (error) {
+      console.error("Error fetching dashboard:", error);
+      toast.error("Failed to load dashboard");
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
 
   if (isLoading) {
     return (
@@ -114,8 +103,11 @@ export default function DashboardPage() {
 
   if (!data) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex flex-col items-center justify-center gap-4 py-12">
         <p className="text-gray-500">Failed to load dashboard</p>
+        <Button variant="outline" onClick={fetchDashboard}>
+          Retry
+        </Button>
       </div>
     );
   }
@@ -131,7 +123,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <Link href="/contacts">
-          <Button className="bg-amber-600 hover:bg-amber-700">
+          <Button className="bg-blue-500 hover:bg-blue-400">
             <Plus className="mr-2 h-4 w-4" />
             Add Contact
           </Button>
@@ -193,7 +185,7 @@ export default function DashboardPage() {
               <Clock className="h-4 w-4 text-gray-400" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-green-600">
+              <p className="text-2xl font-bold text-indigo-300">
                 {data.stats.meeting_scheduled}
               </p>
             </CardContent>
@@ -207,7 +199,7 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-blue-800">
               <Mail className="h-5 w-5" />
-              {data.pendingDrafts.length > 0 ? "Drafts Ready for Review" : "Active Outreach"}
+              {data.pendingDrafts.length > 0 ? "Scheduled Follow-ups" : "Active Outreach"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -218,7 +210,7 @@ export default function DashboardPage() {
               >
                 <div className="flex items-center gap-3">
                   <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-amber-100 text-amber-700 text-sm">
+                    <AvatarFallback className="bg-blue-500/15 text-blue-300 text-sm">
                       {draft.contact.first_name[0]}
                       {draft.contact.last_name[0]}
                     </AvatarFallback>
@@ -264,12 +256,12 @@ export default function DashboardPage() {
       {/* Pipeline View */}
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900">Pipeline</h2>
-        <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
-          {Object.entries(statusLabels).map(([status, label]) => (
-            <Card key={status} className={`${statusColors[status]} border-2`}>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+          {DASHBOARD_PIPELINE_STATUSES.map((status) => (
+            <Card key={status} className={`${DASHBOARD_PIPELINE_COLORS[status]} border-2`}>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center justify-between text-sm font-medium">
-                  <span>{label}</span>
+                  <span>{CONTACT_STATUS_LABELS[status]}</span>
                   <Badge variant="secondary">
                     {data.stats[status as keyof typeof data.stats]}
                   </Badge>

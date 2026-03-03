@@ -46,22 +46,6 @@ export async function getOrCreateUser(): Promise<User | null> {
   return null;
 }
 
-// Get user by Clerk ID
-export async function getUserByClerkId(clerkId: string): Promise<User | null> {
-  const { data, error } = await supabaseAdmin
-    .from("users")
-    .select("*")
-    .eq("clerk_id", clerkId)
-    .single();
-
-  if (error) {
-    console.error("Error fetching user by clerk ID:", error);
-    return null;
-  }
-
-  return data as User;
-}
-
 // Update user's Google OAuth tokens
 export async function updateUserGoogleTokens(
   userId: string,
@@ -92,19 +76,4 @@ export async function updateUserGoogleTokens(
   }
 
   return true;
-}
-
-// Check if user has connected Gmail
-export async function hasGmailConnected(userId: string): Promise<boolean> {
-  const { data, error } = await supabaseAdmin
-    .from("users")
-    .select("google_access_token")
-    .eq("id", userId)
-    .single();
-
-  if (error) {
-    return false;
-  }
-
-  return !!data?.google_access_token;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import {
   Phone,
@@ -51,7 +51,7 @@ const interactionTypeConfig: Record<
   { label: string; icon: React.ElementType; color: string }
 > = {
   call: { label: "Phone Call", icon: Phone, color: "bg-blue-100 text-blue-700" },
-  coffee_chat: { label: "Coffee Chat", icon: Coffee, color: "bg-amber-100 text-amber-700" },
+  coffee_chat: { label: "Coffee Chat", icon: Coffee, color: "bg-blue-500/15 text-blue-300" },
   video_call: { label: "Video Call", icon: Video, color: "bg-purple-100 text-purple-700" },
   in_person: { label: "In Person", icon: Users, color: "bg-green-100 text-green-700" },
   email_reply: { label: "Email Reply", icon: Mail, color: "bg-gray-100 text-gray-700" },
@@ -78,7 +78,7 @@ export function InteractionsSection({
   const [summary, setSummary] = useState("");
   const [notes, setNotes] = useState("");
 
-  const fetchInteractions = async () => {
+  const fetchInteractions = useCallback(async () => {
     try {
       const response = await fetch(`/api/interactions?contactId=${contactId}`);
       if (!response.ok) throw new Error("Failed to fetch interactions");
@@ -89,11 +89,11 @@ export function InteractionsSection({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [contactId]);
 
   useEffect(() => {
     fetchInteractions();
-  }, [contactId]);
+  }, [fetchInteractions]);
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
@@ -245,7 +245,7 @@ export function InteractionsSection({
                 <Button
                   onClick={handleSubmit}
                   disabled={isSubmitting || !interactionDate}
-                  className="bg-amber-600 hover:bg-amber-700"
+                  className="bg-blue-500 hover:bg-blue-400"
                 >
                   {isSubmitting ? "Saving..." : "Save Interaction"}
                 </Button>

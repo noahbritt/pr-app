@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { generateEmail } from "@/lib/ai/email-generator";
-import { checkRateLimit } from "@/lib/security/rate-limiter";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
@@ -16,12 +16,6 @@ const generateEmailSchema = z.object({
     .max(10)
     .optional(),
 });
-
-const GENERATE_BURST_GUARD = {
-  actionType: "email_generate_burst",
-  maxRequests: 20,
-  windowMs: 60 * 1000,
-};
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,7 +30,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Abuse guard (not a plan/usage cap): blocks high-frequency scripted generation bursts.
-    const burstGuard = await checkRateLimit(user.id, GENERATE_BURST_GUARD);
+    const burstGuard = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_GENERATE_BURST);
     if (!burstGuard.allowed) {
       if (burstGuard.reason === "backend_error") {
         return NextResponse.json(
@@ -129,6 +123,21 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Error generating email:", error);
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("ANTHROPIC_API_KEY")) {
+      return NextResponse.json(
+        { error: "AI generation is not configured. Please try again later." },
+        { status: 503 }
+      );
+    }
+
+    if (message.includes("Failed to parse AI response")) {
+      return NextResponse.json(
+        { error: "AI returned an invalid draft format. Please click regenerate." },
+        { status: 502 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Failed to generate email" },
       { status: 500 }

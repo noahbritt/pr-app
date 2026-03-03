@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import {
@@ -35,7 +35,9 @@ import {
   XCircle,
   CheckCircle,
   Mail,
+  Plus,
 } from "lucide-react";
+import { SEQUENCE_STATUS_COLORS } from "@/constants/statuses";
 import { toast } from "sonner";
 
 interface SequenceWithRelations {
@@ -65,19 +67,13 @@ interface SequenceWithRelations {
   }[];
 }
 
-const statusColors: Record<string, string> = {
-  active: "bg-green-100 text-green-700",
-  paused: "bg-yellow-100 text-yellow-700",
-  completed: "bg-blue-100 text-blue-700",
-  cancelled: "bg-gray-100 text-gray-700",
-};
-
 export default function SequencesPage() {
+  const newSequenceHref = "/contacts?new=1";
   const [sequences, setSequences] = useState<SequenceWithRelations[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const fetchSequences = async () => {
+  const fetchSequences = useCallback(async () => {
     setIsLoading(true);
     try {
       const params = new URLSearchParams();
@@ -96,11 +92,11 @@ export default function SequencesPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [statusFilter]);
 
   useEffect(() => {
     fetchSequences();
-  }, [statusFilter]);
+  }, [fetchSequences]);
 
   const handleUpdateStatus = async (
     sequenceId: string,
@@ -136,6 +132,12 @@ export default function SequencesPage() {
             Manage your email sequences and follow-ups
           </p>
         </div>
+        <Link href={newSequenceHref}>
+          <Button className="bg-blue-500 hover:bg-blue-400">
+            <Plus className="mr-2 h-4 w-4" />
+            New Sequence
+          </Button>
+        </Link>
       </div>
 
       {/* Stats */}
@@ -147,7 +149,7 @@ export default function SequencesPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-green-600">{activeCount}</p>
+            <p className="text-2xl font-bold text-blue-300">{activeCount}</p>
           </CardContent>
         </Card>
         <Card>
@@ -157,7 +159,7 @@ export default function SequencesPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-yellow-600">{pausedCount}</p>
+            <p className="text-2xl font-bold text-sky-400">{pausedCount}</p>
           </CardContent>
         </Card>
         <Card>
@@ -197,8 +199,16 @@ export default function SequencesPage() {
         <div className="rounded-lg border bg-white p-8 text-center">
           <p className="text-gray-500">No sequences found</p>
           <p className="mt-1 text-sm text-gray-400">
-            Start a sequence by composing an email to a contact
+            Start a sequence by adding a contact, then composing your first email
           </p>
+          <div className="mt-4">
+            <Link href={newSequenceHref}>
+              <Button className="bg-blue-500 hover:bg-blue-400">
+                <Plus className="mr-2 h-4 w-4" />
+                New Sequence
+              </Button>
+            </Link>
+          </div>
         </div>
       ) : (
         <>
@@ -218,7 +228,7 @@ export default function SequencesPage() {
                     className="flex items-center gap-3"
                   >
                     <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-amber-100 text-amber-700">
+                      <AvatarFallback className="bg-blue-500/15 text-blue-300">
                         {sequence.contact.first_name[0]}
                         {sequence.contact.last_name[0]}
                       </AvatarFallback>
@@ -292,7 +302,7 @@ export default function SequencesPage() {
                   </DropdownMenu>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <Badge className={statusColors[sequence.status]}>
+                  <Badge className={SEQUENCE_STATUS_COLORS[sequence.status as keyof typeof SEQUENCE_STATUS_COLORS]}>
                     {sequence.status.charAt(0).toUpperCase() +
                       sequence.status.slice(1)}
                   </Badge>
@@ -300,7 +310,7 @@ export default function SequencesPage() {
                 <div className="mt-3 flex items-center gap-2">
                   <div className="h-2 flex-1 rounded-full bg-gray-200">
                     <div
-                      className="h-2 rounded-full bg-amber-500"
+                      className="h-2 rounded-full bg-blue-500"
                       style={{
                         width: `${(sentEmails / totalSteps) * 100}%`,
                       }}
@@ -350,7 +360,7 @@ export default function SequencesPage() {
                         className="flex items-center gap-3 hover:underline"
                       >
                         <Avatar className="h-10 w-10">
-                          <AvatarFallback className="bg-amber-100 text-amber-700">
+                          <AvatarFallback className="bg-blue-500/15 text-blue-300">
                             {sequence.contact.first_name[0]}
                             {sequence.contact.last_name[0]}
                           </AvatarFallback>
@@ -367,7 +377,7 @@ export default function SequencesPage() {
                       </Link>
                     </TableCell>
                     <TableCell>
-                      <Badge className={statusColors[sequence.status]}>
+                      <Badge className={SEQUENCE_STATUS_COLORS[sequence.status as keyof typeof SEQUENCE_STATUS_COLORS]}>
                         {sequence.status.charAt(0).toUpperCase() +
                           sequence.status.slice(1)}
                       </Badge>
@@ -376,7 +386,7 @@ export default function SequencesPage() {
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-24 rounded-full bg-gray-200">
                           <div
-                            className="h-2 rounded-full bg-amber-500"
+                            className="h-2 rounded-full bg-blue-500"
                             style={{
                               width: `${(sentEmails / totalSteps) * 100}%`,
                             }}
@@ -408,7 +418,7 @@ export default function SequencesPage() {
                             : `Follow-up #${sequence.current_step + 1}`}
                         </span>
                       ) : sequence.status === "completed" ? (
-                        <span className="text-sm text-green-600">
+                        <span className="text-sm text-indigo-300">
                           Completed
                         </span>
                       ) : (

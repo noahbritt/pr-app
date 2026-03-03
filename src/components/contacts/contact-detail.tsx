@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -25,25 +25,8 @@ import { EmailTimeline } from "./email-timeline";
 import { StatusUpdateDialog } from "./status-update-dialog";
 import { InteractionsSection } from "./interactions-section";
 import type { ContactWithSequence, ContactStatus } from "@/types/database";
+import { CONTACT_STATUS_COLORS, CONTACT_STATUS_LABELS } from "@/constants/statuses";
 import { toast } from "sonner";
-
-const statusColors: Record<string, string> = {
-  not_contacted: "bg-gray-100 text-gray-700",
-  emailed: "bg-blue-100 text-blue-700",
-  follow_up_sent: "bg-yellow-100 text-yellow-700",
-  replied: "bg-green-100 text-green-700",
-  meeting_scheduled: "bg-purple-100 text-purple-700",
-  passed: "bg-red-100 text-red-700",
-};
-
-const statusLabels: Record<string, string> = {
-  not_contacted: "Not Contacted",
-  emailed: "Emailed",
-  follow_up_sent: "Follow-up Sent",
-  replied: "Replied",
-  meeting_scheduled: "Meeting Scheduled",
-  passed: "Passed",
-};
 
 interface ContactDetailProps {
   contactId: string;
@@ -54,9 +37,10 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
+  const [isPausingSequence, setIsPausingSequence] = useState(false);
   const router = useRouter();
 
-  const fetchContact = async () => {
+  const fetchContact = useCallback(async () => {
     try {
       const response = await fetch(`/api/contacts/${contactId}`);
       if (!response.ok) {
@@ -74,7 +58,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [contactId, router]);
 
   const updateContactStatus = async (newStatus: ContactStatus, statusNotes?: string) => {
     if (!contact) return;
@@ -114,9 +98,34 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
     }
   };
 
+  const pauseActiveSequence = async () => {
+    if (!contact || isPausingSequence) return;
+    const active = contact.sequences?.find((s) => s.status === "active");
+    if (!active) return;
+
+    setIsPausingSequence(true);
+    try {
+      const response = await fetch(`/api/sequences/${active.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "paused" }),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to pause sequence");
+      }
+      toast.success("Sequence paused");
+      await fetchContact();
+    } catch (error) {
+      console.error("Error pausing sequence:", error);
+      toast.error("Failed to pause sequence");
+    } finally {
+      setIsPausingSequence(false);
+    }
+  };
+
   useEffect(() => {
     fetchContact();
-  }, [contactId]);
+  }, [fetchContact]);
 
   if (isLoading) {
     return (
@@ -148,7 +157,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
             </Button>
           </Link>
           <Avatar className="h-12 w-12 sm:h-14 sm:w-14">
-            <AvatarFallback className="bg-amber-100 text-amber-700 text-xl">
+            <AvatarFallback className="bg-blue-500/15 text-blue-300 text-xl">
               {contact.first_name[0]}
               {contact.last_name[0]}
             </AvatarFallback>
@@ -166,7 +175,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
             Edit
           </Button>
           <Link href={`/compose/${contact.id}`} className="block">
-            <Button className="w-full bg-amber-600 hover:bg-amber-700">
+            <Button className="w-full bg-blue-500 hover:bg-blue-400">
               <Mail className="mr-2 h-4 w-4" />
               Compose Email
             </Button>
@@ -182,8 +191,8 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 Contact Information
-                <Badge className={statusColors[contact.status]}>
-                  {statusLabels[contact.status]}
+                <Badge className={CONTACT_STATUS_COLORS[contact.status]}>
+                  {CONTACT_STATUS_LABELS[contact.status]}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -303,7 +312,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
               {activeSequence ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <Badge className="bg-green-100 text-green-700">
+                    <Badge className="bg-blue-500/15 text-blue-300">
                       Active
                     </Badge>
                     <span className="text-sm text-gray-500">
@@ -315,15 +324,20 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
                     Follow-up in {activeSequence.follow_up_delay_days} days if
                     no reply
                   </p>
-                  <Button variant="outline" className="w-full">
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={pauseActiveSequence}
+                    disabled={isPausingSequence}
+                  >
                     <Pause className="mr-2 h-4 w-4" />
-                    Pause Sequence
+                    {isPausingSequence ? "Pausing..." : "Pause Sequence"}
                   </Button>
                 </div>
               ) : pausedSequence ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <Badge className="bg-yellow-100 text-yellow-700">
+                    <Badge className="bg-sky-500/15 text-sky-300">
                       Paused
                     </Badge>
                     <span className="text-sm text-gray-500">
@@ -335,7 +349,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
                     Sequence paused. Resume to continue sending follow-ups.
                   </p>
                   <Link href={`/compose/${contact.id}`} className="block">
-                    <Button className="w-full bg-amber-600 hover:bg-amber-700">
+                    <Button className="w-full bg-blue-500 hover:bg-blue-400">
                       <Play className="mr-2 h-4 w-4" />
                       Resume Sequence
                     </Button>
@@ -347,7 +361,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
                     No active sequence for this contact.
                   </p>
                   <Link href={`/compose/${contact.id}`} className="block">
-                    <Button className="w-full bg-amber-600 hover:bg-amber-700">
+                    <Button className="w-full bg-blue-500 hover:bg-blue-400">
                       <Play className="mr-2 h-4 w-4" />
                       Start Sequence
                     </Button>

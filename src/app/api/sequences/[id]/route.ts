@@ -109,6 +109,7 @@ export async function PATCH(
       .from("sequences")
       .update(validationResult.data)
       .eq("id", id)
+      .eq("user_id", user.id)
       .select()
       .single();
 

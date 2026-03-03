@@ -1,15 +1,63 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Contact, ContextFlag, UserPreferences, GeneratedEmail } from "@/types/database";
+import { validateEnvironment } from "@/lib/env";
 
 let _anthropicClient: Anthropic | null = null;
 
 function getAnthropicClient(): Anthropic {
+  validateEnvironment("server");
+
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new Error("ANTHROPIC_API_KEY is not configured");
+  }
+
   if (!_anthropicClient) {
     _anthropicClient = new Anthropic({
       apiKey: process.env.ANTHROPIC_API_KEY!,
     });
   }
   return _anthropicClient;
+}
+
+function extractEmailPayload(rawText: string): GeneratedEmail {
+  const parseCandidate = (candidate: string): GeneratedEmail | null => {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (
+        parsed &&
+        typeof parsed.subject === "string" &&
+        parsed.subject.trim().length > 0 &&
+        typeof parsed.body === "string" &&
+        parsed.body.trim().length > 0
+      ) {
+        return {
+          subject: parsed.subject.trim(),
+          body: stripTrailingSignature(parsed.body),
+        };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const direct = parseCandidate(rawText);
+  if (direct) return direct;
+
+  const fencedMatch = rawText.match(/```json\s*([\s\S]*?)```/i);
+  if (fencedMatch?.[1]) {
+    const fenced = parseCandidate(fencedMatch[1].trim());
+    if (fenced) return fenced;
+  }
+
+  const firstBrace = rawText.indexOf("{");
+  const lastBrace = rawText.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    const extracted = parseCandidate(rawText.slice(firstBrace, lastBrace + 1));
+    if (extracted) return extracted;
+  }
+
+  throw new Error("Failed to parse AI response");
 }
 
 const SYSTEM_PROMPT = `You are an expert at writing networking emails for college students trying to break into investment banking.
@@ -184,7 +232,7 @@ Final follow-up guidelines:
   userPrompt += `\n\nGenerate the email subject line and body. Return as JSON: { "subject": "...", "body": "..." }`;
 
   const response = await getAnthropicClient().messages.create({
-    model: "claude-sonnet-4-20250514",
+    model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514",
     max_tokens: 1024,
     system: SYSTEM_PROMPT,
     messages: [
@@ -203,14 +251,7 @@ Final follow-up guidelines:
 
   // Parse the JSON response
   try {
-    const parsed = JSON.parse(textContent.text);
-    if (!parsed.subject || !parsed.body) {
-      throw new Error("Invalid response structure");
-    }
-    return {
-      subject: parsed.subject,
-      body: stripTrailingSignature(parsed.body),
-    };
+    return extractEmailPayload(textContent.text);
   } catch {
     // Avoid logging model output directly because it may contain PII.
     console.error("Failed to parse AI response as JSON", {

@@ -4,10 +4,9 @@ import { format, formatDistanceToNow, isPast } from "date-fns";
 import {
   Check,
   Clock,
-  Send,
   Mail,
   MessageSquare,
-  XCircle,
+  AlertCircle,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -42,9 +41,9 @@ const statusConfig: Record<string, {
 }> = {
   sent: {
     label: "Sent",
-    color: "text-green-600",
+    color: "text-blue-300",
     icon: Check,
-    bgColor: "bg-green-100",
+    bgColor: "bg-blue-500/15",
   },
   approved: {
     label: "Scheduled",
@@ -60,19 +59,25 @@ const statusConfig: Record<string, {
   },
   reply_detected: {
     label: "Reply Received",
-    color: "text-purple-600",
+    color: "text-indigo-300",
     icon: MessageSquare,
-    bgColor: "bg-purple-100",
+    bgColor: "bg-indigo-500/15",
+  },
+  failed: {
+    label: "Failed",
+    color: "text-red-600",
+    icon: AlertCircle,
+    bgColor: "bg-red-100",
   },
   generating: {
     label: "Generating",
-    color: "text-yellow-600",
+    color: "text-sky-400",
     icon: Clock,
-    bgColor: "bg-yellow-100",
+    bgColor: "bg-sky-500/15",
   },
 };
 
-function EmailCard({ email, contactFirstName }: { email: Email; contactFirstName: string }) {
+function EmailCard({ email }: { email: Email }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const config = statusConfig[email.status] || statusConfig.draft;
   const Icon = config.icon;
@@ -212,12 +217,12 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
           </CardTitle>
           <div className="flex items-center gap-2 text-sm">
             {sentCount > 0 && (
-              <Badge variant="secondary" className="bg-green-100 text-green-700">
+              <Badge variant="secondary" className="bg-blue-500/15 text-blue-300">
                 {sentCount} sent
               </Badge>
             )}
             {scheduledCount > 0 && (
-              <Badge variant="secondary" className="bg-blue-100 text-blue-700">
+              <Badge variant="secondary" className="bg-sky-500/15 text-sky-300">
                 {scheduledCount} scheduled
               </Badge>
             )}
@@ -236,7 +241,6 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
               <EmailCard
                 key={email.id}
                 email={email}
-                contactFirstName={contactFirstName}
               />
             ))}
           </div>

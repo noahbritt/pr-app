@@ -3,14 +3,25 @@ import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
 import { sendEmail } from "@/lib/gmail/client";
-import { checkEmailSafety, logEmailAudit, isValidEmail } from "@/lib/security/email-safety";
+import {
+  checkEmailSafety,
+  isValidEmail,
+  logEmailAudit,
+  sanitizeEmailContent,
+} from "@/lib/security/email-safety";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
 
 const sendEmailSchema = z.object({
   contactId: z.string().uuid(),
-  subject: z.string().min(1, "Subject is required").max(500),
+  subject: z
+    .string()
+    .min(1, "Subject is required")
+    .max(500)
+    .refine((value) => !/[\r\n]/.test(value), {
+      message: "Subject cannot contain newlines",
+    }),
   body: z.string().min(1, "Email body is required").max(10000),
   stepNumber: z.number().int().min(0).default(0),
   sequenceId: z.string().uuid().optional(),
@@ -47,6 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { contactId, subject, body: emailBody, stepNumber, sequenceId } = validationResult.data;
+    const sanitizedBody = sanitizeEmailContent(emailBody);
 
     // Anti-abuse send ceilings (hourly + daily). These are not pricing/plan limits.
     const hourlyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_HOURLY);
@@ -212,7 +224,7 @@ export async function POST(request: NextRequest) {
       const result = await sendEmail(user, {
         to: contact.email,
         subject,
-        body: emailBody,
+        body: sanitizedBody,
         signature,
         threadId,
       });
@@ -257,9 +269,9 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
+    const metadataPersisted = !emailError;
     if (emailError) {
       console.error("Error saving email:", emailError);
-      // Email was sent, so don't fail the request
     }
 
     // Update contact status
@@ -267,7 +279,8 @@ export async function POST(request: NextRequest) {
     await supabaseAdmin
       .from("contacts")
       .update({ status: newStatus })
-      .eq("id", contactId);
+      .eq("id", contactId)
+      .eq("user_id", user.id);
 
     // Update sequence current step
     await supabaseAdmin
@@ -278,9 +291,15 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      metadataPersisted,
+      warning: metadataPersisted
+        ? undefined
+        : "Email sent successfully, but CoffeePing could not persist metadata. Please refresh before sending another follow-up.",
       emailId: savedEmail?.id,
       messageId: gmailMessageId,
       threadId: gmailThreadId,
+    }, {
+      status: metadataPersisted ? 200 : 202,
     });
   } catch (error) {
     console.error("Error sending email:", error);

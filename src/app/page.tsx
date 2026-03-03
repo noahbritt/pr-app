@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { MarketingNav } from "@/components/marketing/marketing-nav";
 
 export const metadata: Metadata = {
   title: "CoffeePing — Land More Coffee Chats with AI-Powered Networking",
@@ -93,46 +94,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-[#0A0A0F] text-white">
-      {/* Navigation */}
-      <nav className="fixed top-0 z-50 w-full border-b border-white/10 bg-[#0A0A0F]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="text-xl font-semibold tracking-tight">
-            CoffeePing
-          </Link>
-          <div className="hidden items-center gap-8 md:flex">
-            <a
-              href="#features"
-              className="text-sm text-white/60 transition-colors hover:text-white"
-            >
-              Features
-            </a>
-            <Link
-              href="/pricing"
-              className="text-sm text-white/60 transition-colors hover:text-white"
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/security"
-              className="text-sm text-white/60 transition-colors hover:text-white"
-            >
-              Security
-            </Link>
-            <Link
-              href="/sign-in"
-              className="text-sm text-white/60 transition-colors hover:text-white"
-            >
-              Log In
-            </Link>
-          </div>
-          <Link
-            href="/sign-up"
-            className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-400"
-          >
-            Get Started Free
-          </Link>
-        </div>
-      </nav>
+      <MarketingNav featuresHref="#features" activePage="home" />
 
       {/* Hero */}
       <section className="px-6 pt-32 pb-20 md:pt-44 md:pb-28">

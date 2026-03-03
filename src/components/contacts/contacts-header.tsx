@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,16 @@ export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const openFromQuery = searchParams.get("new") === "1";
+
+  useEffect(() => {
+    if (!openFromQuery) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("new");
+    const query = params.toString();
+    router.replace(query ? `/contacts?${query}` : "/contacts");
+  }, [openFromQuery, router, searchParams]);
 
   const handleSearch = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -50,7 +60,7 @@ export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => 
         </div>
         <Button
           onClick={() => setIsAddDialogOpen(true)}
-          className="bg-amber-600 hover:bg-amber-700"
+          className="bg-blue-500 hover:bg-blue-400"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add Contact
@@ -87,7 +97,7 @@ export function ContactsHeader({ onContactCreated }: { onContactCreated?: () => 
       </div>
 
       <AddContactDialog
-        open={isAddDialogOpen}
+        open={isAddDialogOpen || openFromQuery}
         onOpenChange={setIsAddDialogOpen}
         onContactCreated={onContactCreated}
       />

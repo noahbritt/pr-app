@@ -1,9 +1,24 @@
 import { google } from "googleapis";
 import { updateUserGoogleTokens } from "@/lib/auth";
 import { decryptToken } from "@/lib/security/token-encryption";
+import { validateEnvironment } from "@/lib/env";
 import type { User } from "@/types/database";
 
+function sanitizeHeaderValue(value: string): string {
+  // Prevent header injection by stripping CRLF and other control characters.
+  return value.replace(/[\r\n]+/g, " ").replace(/[\x00-\x1F\x7F]/g, "").trim();
+}
+
+function extractEmailAddress(fromHeaderValue: string): string | null {
+  const angleMatch = fromHeaderValue.match(/<([^>]+)>/);
+  const raw = angleMatch?.[1] ?? fromHeaderValue;
+  const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  return emailMatch ? emailMatch[0].toLowerCase() : null;
+}
+
 function getOAuth2Client() {
+  validateEnvironment("server");
+
   return new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
@@ -26,12 +41,25 @@ export async function getGmailClient(user: User) {
 
   // Set up token refresh handler — encrypts via updateUserGoogleTokens
   client.on("tokens", async (tokens) => {
-    if (tokens.access_token) {
-      await updateUserGoogleTokens(
+    if (!tokens.access_token) return;
+
+    try {
+      const saved = await updateUserGoogleTokens(
         user.id,
         tokens.access_token,
         tokens.refresh_token || undefined
       );
+
+      if (!saved) {
+        console.error("Failed to persist refreshed Google OAuth tokens", {
+          userId: user.id,
+        });
+      }
+    } catch (error) {
+      console.error("Unexpected error persisting refreshed Google OAuth tokens", {
+        userId: user.id,
+        error,
+      });
     }
   });
 
@@ -48,11 +76,14 @@ function createEmailContent(
   inReplyToMessageId?: string
 ): string {
   const fullBody = signature ? `${body}\n\n${signature}` : body;
+  const safeTo = sanitizeHeaderValue(to);
+  const safeFrom = sanitizeHeaderValue(from);
+  const safeSubject = sanitizeHeaderValue(subject);
 
   const headers = [
-    `To: ${to}`,
-    `From: ${from}`,
-    `Subject: ${subject}`,
+    `To: ${safeTo}`,
+    `From: ${safeFrom}`,
+    `Subject: ${safeSubject}`,
     "MIME-Version: 1.0",
     'Content-Type: text/plain; charset="UTF-8"',
   ];
@@ -213,6 +244,7 @@ export async function checkForReplies(
   lastKnownMessageId: string
 ): Promise<boolean> {
   const messages = await getThreadMessages(user, threadId);
+  const userEmail = user.email.toLowerCase();
 
   // If there are messages after our last known message, there's a reply
   const lastKnownIndex = messages.findIndex((m) => m.id === lastKnownMessageId);
@@ -226,7 +258,10 @@ export async function checkForReplies(
     const fromHeader = message.payload?.headers?.find(
       (h) => h.name?.toLowerCase() === "from"
     );
-    if (fromHeader?.value && !fromHeader.value.includes(user.email)) {
+    const senderEmail = fromHeader?.value
+      ? extractEmailAddress(fromHeader.value)
+      : null;
+    if (senderEmail && senderEmail !== userEmail) {
       return true;
     }
   }

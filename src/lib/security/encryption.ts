@@ -12,8 +12,3 @@ import { encryptToken, decryptToken } from "./token-encryption";
 export const CURRENT_KEY_VERSION = 1;
 
 export { encryptToken, decryptToken };
-
-/** Returns true if the stored version is older than CURRENT_KEY_VERSION. */
-export function needsReEncryption(storedKeyVersion: number | null): boolean {
-  return (storedKeyVersion ?? 0) < CURRENT_KEY_VERSION;
-}

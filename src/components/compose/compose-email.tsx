@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   RefreshCw,
   Send,
-  Clock,
   Sparkles,
   Building2,
   Briefcase,
@@ -32,21 +31,12 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import type { ContactWithFlags, ContextFlag } from "@/types/database";
+import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
 import { toast } from "sonner";
 
 interface ComposeEmailProps {
   contactId: string;
 }
-
-const flagTypeLabels: Record<string, string> = {
-  same_school: "Same School",
-  same_hometown: "Same Hometown",
-  mutual_connection: "Mutual Connection",
-  firm_news: "Firm News",
-  shared_interest: "Shared Interest",
-  previous_interaction: "Previous Interaction",
-  custom: "Custom",
-};
 
 export function ComposeEmail({ contactId }: ComposeEmailProps) {
   const router = useRouter();
@@ -61,8 +51,6 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
 
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
   const [feedback, setFeedback] = useState("");
-
-  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
 
   // Fetch contact data
   useEffect(() => {
@@ -154,12 +142,18 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
         }),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const error = await response.json();
+        const error = data;
         throw new Error(error.error || "Failed to send email");
       }
 
-      toast.success("Email sent successfully");
+      if (data.warning) {
+        toast.warning(data.warning);
+      } else {
+        toast.success("Email sent successfully");
+      }
       router.push(`/contacts/${contactId}`);
     } catch (error) {
       console.error("Error sending email:", error);
@@ -169,13 +163,6 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
     } finally {
       setIsSending(false);
     }
-  };
-
-  // Approve and schedule
-  const handleSchedule = async () => {
-    // For now, just create a draft that can be sent later
-    setShowScheduleDialog(false);
-    toast.info("Scheduling feature coming soon. Email saved as draft.");
   };
 
   if (isLoading) {
@@ -226,7 +213,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarFallback className="bg-amber-100 text-amber-700">
+                  <AvatarFallback className="bg-blue-500/15 text-blue-300">
                     {contact.first_name[0]}
                     {contact.last_name[0]}
                   </AvatarFallback>
@@ -277,7 +264,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
                       className="rounded-md border p-2 text-sm"
                     >
                       <Badge variant="secondary" className="mb-1">
-                        {flagTypeLabels[flag.flag_type] || flag.flag_type}
+                        {CONTEXT_FLAG_LABELS[flag.flag_type] || flag.flag_type}
                       </Badge>
                       <p className="text-gray-600">{flag.flag_value}</p>
                     </div>
@@ -288,7 +275,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
                   <p>No personalization flags set.</p>
                   <Link
                     href={`/contacts/${contactId}`}
-                    className="text-amber-600 hover:underline"
+                    className="text-blue-400 hover:underline"
                   >
                     Add flags to improve personalization
                   </Link>
@@ -370,16 +357,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
                 <div className="flex-1" />
 
                 <Button
-                  variant="outline"
-                  onClick={() => setShowScheduleDialog(true)}
-                  disabled={!subject || !body || isSending}
-                >
-                  <Clock className="mr-2 h-4 w-4" />
-                  Schedule
-                </Button>
-
-                <Button
-                  className="bg-amber-600 hover:bg-amber-700"
+                  className="bg-blue-500 hover:bg-blue-400"
                   onClick={handleSendNow}
                   disabled={!subject || !body || isSending}
                 >
@@ -400,9 +378,9 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
           </Card>
 
           {/* Gmail connection warning */}
-          <Alert variant="default" className="border-amber-200 bg-amber-50">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <AlertDescription className="text-amber-800">
+          <Alert variant="default" className="border-blue-500/30 bg-blue-500/10">
+            <AlertCircle className="h-4 w-4 text-blue-400" />
+            <AlertDescription className="text-blue-100">
               Make sure you&apos;ve connected your Gmail account in Settings to
               send emails.
             </AlertDescription>
@@ -437,7 +415,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
             <Button
               onClick={() => handleGenerate(feedback)}
               disabled={!feedback.trim() || isGenerating}
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-blue-500 hover:bg-blue-400"
             >
               {isGenerating ? "Generating..." : "Regenerate"}
             </Button>
@@ -445,32 +423,6 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Schedule Dialog */}
-      <Dialog open={showScheduleDialog} onOpenChange={setShowScheduleDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Schedule Email</DialogTitle>
-            <DialogDescription>
-              Choose when to send this email.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-sm text-gray-500">
-              Scheduling feature coming soon. For now, emails can be sent
-              immediately.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowScheduleDialog(false)}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleSchedule}>Save as Draft</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -46,6 +46,8 @@ export async function GET() {
 
     // Build export — strip encrypted tokens from user profile
     const { google_access_token, google_refresh_token, ...safeProfile } = user;
+    void google_access_token;
+    void google_refresh_token;
 
     const exportData = {
       exported_at: new Date().toISOString(),

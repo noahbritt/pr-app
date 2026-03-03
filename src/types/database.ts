@@ -28,6 +28,7 @@ export type EmailStatus =
   | 'draft'
   | 'approved'
   | 'sent'
+  | 'failed'
   | 'reply_detected';
 
 export type InteractionType =

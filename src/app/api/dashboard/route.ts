@@ -55,7 +55,7 @@ export async function GET() {
       .eq("status", "sent")
       .gte("actual_sent_at", oneWeekAgo.toISOString());
 
-    // Get drafts awaiting approval
+    // Get pending sequence emails that need attention
     const { data: pendingDrafts } = await supabaseAdmin
       .from("emails")
       .select(`
@@ -63,7 +63,7 @@ export async function GET() {
         contact:contacts(id, first_name, last_name, email, firm)
       `)
       .eq("user_id", user.id)
-      .eq("status", "draft")
+      .in("status", ["draft", "approved"])
       .order("created_at", { ascending: false })
       .limit(5);
 

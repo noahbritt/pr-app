@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ContactWithSequence, ContextFlag, Email } from "@/types/database";
+import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
 import { toast } from "sonner";
 
 interface SequenceComposerProps {
@@ -60,16 +61,6 @@ interface ExistingSequence {
   follow_up_delay_days: number;
   emails: Email[];
 }
-
-const flagTypeLabels: Record<string, string> = {
-  same_school: "Same School",
-  same_hometown: "Same Hometown",
-  mutual_connection: "Mutual Connection",
-  firm_news: "Firm News",
-  shared_interest: "Shared Interest",
-  previous_interaction: "Previous Interaction",
-  custom: "Custom",
-};
 
 export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const router = useRouter();
@@ -160,12 +151,6 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
     return existingSequence.emails
       .filter((e) => e.status === "approved")
       .sort((a, b) => a.step_number - b.step_number);
-  };
-
-  const getNextStepNumber = () => {
-    if (!existingSequence) return 0;
-    const sentEmails = getSentEmails();
-    return sentEmails.length;
   };
 
   // Resume the paused sequence
@@ -410,9 +395,9 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
           </div>
         </div>
 
-        <Alert className="border-amber-200 bg-amber-50">
-          <Clock className="h-4 w-4 text-amber-600" />
-          <AlertDescription className="text-amber-800">
+        <Alert className="border-blue-500/30 bg-blue-500/10">
+          <Clock className="h-4 w-4 text-blue-400" />
+          <AlertDescription className="text-blue-100">
             This sequence was paused. You can resume it to continue sending scheduled follow-ups.
           </AlertDescription>
         </Alert>
@@ -427,7 +412,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
                   <Avatar>
-                    <AvatarFallback className="bg-amber-100 text-amber-700">
+                    <AvatarFallback className="bg-blue-500/15 text-blue-300">
                       {contact.first_name[0]}
                       {contact.last_name[0]}
                     </AvatarFallback>
@@ -465,7 +450,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-500">Status</span>
-                  <Badge className="bg-yellow-100 text-yellow-700">Paused</Badge>
+                  <Badge className="bg-sky-500/15 text-sky-300">Paused</Badge>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Emails sent</span>
@@ -495,7 +480,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   <div key={email.id} className="rounded-lg border p-4">
                     <div className="flex items-start justify-between gap-4 mb-2">
                       <div className="flex items-center gap-2">
-                        <Badge className="bg-green-100 text-green-700">
+                        <Badge className="bg-blue-500/15 text-blue-300">
                           <CheckCircle className="mr-1 h-3 w-3" />
                           Sent
                         </Badge>
@@ -568,7 +553,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                 size="lg"
                 onClick={handleResumeSequence}
                 disabled={isResuming || pendingEmails.length === 0}
-                className="bg-amber-600 hover:bg-amber-700"
+                className="bg-blue-500 hover:bg-blue-400"
               >
                 {isResuming ? (
                   <>
@@ -624,7 +609,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarFallback className="bg-amber-100 text-amber-700">
+                  <AvatarFallback className="bg-blue-500/15 text-blue-300">
                     {contact.first_name[0]}
                     {contact.last_name[0]}
                   </AvatarFallback>
@@ -729,7 +714,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   {contact.context_flags.map((flag: ContextFlag) => (
                     <div key={flag.id} className="rounded-md border p-2 text-sm">
                       <Badge variant="secondary" className="mb-1">
-                        {flagTypeLabels[flag.flag_type] || flag.flag_type}
+                        {CONTEXT_FLAG_LABELS[flag.flag_type] || flag.flag_type}
                       </Badge>
                       <p className="text-gray-600">{flag.flag_value}</p>
                     </div>
@@ -756,7 +741,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   <TabsTrigger value="0" className="flex items-center gap-2">
                     Initial Email
                     {emails[0].approved && (
-                      <Check className="h-3 w-3 text-green-600" />
+                      <Check className="h-3 w-3 text-blue-400" />
                     )}
                   </TabsTrigger>
                   {Array.from({ length: maxFollowUps }).map((_, i) => (
@@ -767,7 +752,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     >
                       Follow-up #{i + 1}
                       {emails[i + 1]?.approved && (
-                        <Check className="h-3 w-3 text-green-600" />
+                        <Check className="h-3 w-3 text-blue-400" />
                       )}
                     </TabsTrigger>
                   ))}
@@ -904,7 +889,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                             }
                             className={
                               emails[stepNumber]?.approved
-                                ? "bg-green-600 hover:bg-green-700"
+                                ? "bg-blue-500 hover:bg-blue-400"
                                 : ""
                             }
                           >
@@ -956,7 +941,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               size="lg"
               onClick={handleStartSequence}
               disabled={!allApproved || isSending}
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-blue-500 hover:bg-blue-400"
             >
               {isSending ? (
                 <>

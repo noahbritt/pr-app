@@ -1,8 +1,47 @@
 import { inngest } from "./client";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { sendDraft, sendEmail, checkForReplies } from "@/lib/gmail/client";
+import { checkEmailSafety } from "@/lib/security/email-safety";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
 import type { User, UserPreferences } from "@/types/database";
+
+function isDraftNotFoundError(error: unknown): boolean {
+  const err = error as {
+    code?: number;
+    status?: number;
+    message?: string;
+    errors?: Array<{ reason?: string; message?: string }>;
+    response?: {
+      status?: number;
+      data?: {
+        error?: {
+          errors?: Array<{ reason?: string; message?: string }>;
+          message?: string;
+        };
+      };
+    };
+  };
+
+  const statusCode = err.code ?? err.status ?? err.response?.status;
+  const baseMessage = (err.message || "").toLowerCase();
+  const apiMessage = (err.response?.data?.error?.message || "").toLowerCase();
+  const reasons = [
+    ...(err.errors || []),
+    ...(err.response?.data?.error?.errors || []),
+  ]
+    .map((item) => `${item.reason || ""} ${item.message || ""}`.toLowerCase())
+    .join(" ");
+
+  const combined = `${baseMessage} ${apiMessage} ${reasons}`;
+  const mentionsDraft = combined.includes("draft");
+  const notFoundLike =
+    combined.includes("not found") ||
+    combined.includes("notfound") ||
+    combined.includes("invalid draft");
+
+  return mentionsDraft && (statusCode === 404 || notFoundLike);
+}
 
 // Send pre-approved follow-up emails
 export const sendScheduledFollowUps = inngest.createFunction(
@@ -119,19 +158,85 @@ export const sendScheduledFollowUps = inngest.createFunction(
           }
         }
 
+        const rescheduleByMs = async (delayMs: number, reason: string) => {
+          const nextAttempt = new Date(Date.now() + Math.max(delayMs, 30_000));
+          await supabaseAdmin
+            .from("emails")
+            .update({ scheduled_send_at: nextAttempt.toISOString() })
+            .eq("id", email.id);
+          return { action: "skip", reason };
+        };
+
+        // Re-apply the same send guardrails as interactive send endpoints.
+        const hourlyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_HOURLY);
+        if (!hourlyLimit.allowed) {
+          return rescheduleByMs(
+            hourlyLimit.retryAfterMs || 60 * 60 * 1000,
+            hourlyLimit.reason === "backend_error" ? "rate_limiter_unavailable" : "hourly_limit_reached"
+          );
+        }
+
+        const dailyLimit = await checkRateLimit(user.id, RATE_LIMITS.EMAIL_SEND_DAILY);
+        if (!dailyLimit.allowed) {
+          return rescheduleByMs(
+            dailyLimit.retryAfterMs || 24 * 60 * 60 * 1000,
+            dailyLimit.reason === "backend_error" ? "rate_limiter_unavailable" : "daily_limit_reached"
+          );
+        }
+
+        const safetyCheck = await checkEmailSafety(
+          user.id,
+          email.contact.email,
+          email.contact_id
+        );
+        if (!safetyCheck.canSend) {
+          const retryAfterMs = safetyCheck.reason?.includes("few seconds")
+            ? 30_000
+            : 5 * 60 * 1000;
+          return rescheduleByMs(retryAfterMs, "email_safety_guard");
+        }
+
         // SECURITY: Do not log email body content. Only log metadata (IDs, step numbers, status).
         // Send the email
         try {
           const preferences = user.preferences as UserPreferences | null;
           const signature = preferences?.email_signature;
           const storedBody = (email.body_final || email.body_draft || "").trim();
+          const sendAttemptAt = new Date();
+
+          // Claim the email before any send call to prevent duplicate sends
+          // across overlapping cron runs.
+          const { data: claimedEmail, error: claimError } = await supabaseAdmin
+            .from("emails")
+            .update({ status: "generating" })
+            .eq("id", email.id)
+            .eq("status", "approved")
+            .select("id")
+            .maybeSingle();
+
+          if (claimError) {
+            console.error("Failed to claim approved email for send:", {
+              emailId: email.id,
+              error: claimError,
+            });
+            return { action: "skip", reason: "claim_failed" };
+          }
+
+          if (!claimedEmail) {
+            return { action: "skip", reason: "already_claimed" };
+          }
 
           if (!email.gmail_draft_id && !storedBody) {
             console.error("Approved follow-up is missing both gmail_draft_id and stored body", {
               emailId: email.id,
               sequenceId: email.sequence_id,
             });
-            return { action: "error", reason: "missing_message_content" };
+            await supabaseAdmin
+              .from("emails")
+              .update({ status: "failed" })
+              .eq("id", email.id)
+              .eq("status", "generating");
+            return { action: "skip", reason: "missing_message_content" };
           }
 
           // Look up the previous sent email's gmail_message_id for In-Reply-To header
@@ -163,41 +268,112 @@ export const sendScheduledFollowUps = inngest.createFunction(
                 inReplyToMessageId,
               });
 
-          // Update email as sent
-          await supabaseAdmin
+          // Persist "sent" first. If this fails after a successful Gmail send,
+          // keep it out of "approved" so cron cannot double-send it.
+          const { data: sentRecord, error: sentUpdateError } = await supabaseAdmin
             .from("emails")
             .update({
               status: "sent",
-              actual_sent_at: new Date().toISOString(),
+              actual_sent_at: sendAttemptAt.toISOString(),
               gmail_message_id: result.messageId,
               gmail_thread_id: result.threadId,
             })
-            .eq("id", email.id);
+            .eq("id", email.id)
+            .eq("status", "generating")
+            .select("id")
+            .maybeSingle();
+
+          if (sentUpdateError || !sentRecord) {
+            console.error("Gmail send succeeded but email status persistence failed:", {
+              emailId: email.id,
+              sequenceId: email.sequence_id,
+              error: sentUpdateError || "row_not_updated",
+            });
+            return { action: "skip", reason: "post_send_persistence_failed" };
+          }
 
           // Update sequence current step
-          await supabaseAdmin
+          const { error: sequenceStepError } = await supabaseAdmin
             .from("sequences")
             .update({ current_step: email.step_number })
             .eq("id", email.sequence_id);
+          if (sequenceStepError) {
+            console.error("Failed to update sequence step after send:", {
+              emailId: email.id,
+              sequenceId: email.sequence_id,
+              error: sequenceStepError,
+            });
+          }
 
           // Update contact status
-          await supabaseAdmin
+          const { error: contactStatusError } = await supabaseAdmin
             .from("contacts")
             .update({ status: "follow_up_sent" })
             .eq("id", email.contact_id);
+          if (contactStatusError) {
+            console.error("Failed to update contact status after send:", {
+              emailId: email.id,
+              contactId: email.contact_id,
+              error: contactStatusError,
+            });
+          }
 
           // Check if this was the last follow-up
           if (email.step_number >= email.sequence.max_follow_ups) {
-            await supabaseAdmin
+            const { error: sequenceCompleteError } = await supabaseAdmin
               .from("sequences")
               .update({ status: "completed" })
               .eq("id", email.sequence_id);
+            if (sequenceCompleteError) {
+              console.error("Failed to complete sequence after final follow-up send:", {
+                emailId: email.id,
+                sequenceId: email.sequence_id,
+                error: sequenceCompleteError,
+              });
+            }
           }
 
           return { action: "sent" };
         } catch (error) {
+          const draftDeleted = email.gmail_draft_id && isDraftNotFoundError(error);
+          if (draftDeleted) {
+            const { error: markFailedError } = await supabaseAdmin
+              .from("emails")
+              .update({ status: "failed" })
+              .eq("id", email.id)
+              .eq("status", "generating");
+
+            if (markFailedError) {
+              console.error("Failed to mark email as failed after missing Gmail draft:", {
+                emailId: email.id,
+                sequenceId: email.sequence_id,
+                error: markFailedError,
+              });
+            }
+
+            return { action: "skip", reason: "gmail_draft_missing" };
+          }
+
+          const retryAt = new Date(Date.now() + 15 * 60 * 1000);
+          const { error: requeueError } = await supabaseAdmin
+            .from("emails")
+            .update({
+              status: "approved",
+              scheduled_send_at: retryAt.toISOString(),
+            })
+            .eq("id", email.id)
+            .eq("status", "generating");
+
+          if (requeueError) {
+            console.error("Failed to requeue email after send error:", {
+              emailId: email.id,
+              sequenceId: email.sequence_id,
+              error: requeueError,
+            });
+          }
+
           console.error("Error sending email:", error);
-          return { action: "error", reason: "send_failed" };
+          return { action: "skip", reason: "send_failed_requeued" };
         }
       });
 
@@ -299,26 +475,5 @@ export const checkReplies = inngest.createFunction(
     }
 
     return { sequencesChecked: sequences.length, repliesFound };
-  }
-);
-
-// Legacy function - keeping for backwards compatibility
-export const checkFollowUps = inngest.createFunction(
-  { id: "check-followups", name: "Check for Follow-ups (Legacy)" },
-  { cron: "0 9 * * *" }, // Run daily at 9 AM
-  async () => {
-    // This is now handled by sendScheduledFollowUps
-    // Keeping this function in case there are old-style sequences
-    return { message: "Replaced by sendScheduledFollowUps" };
-  }
-);
-
-// Legacy function
-export const scheduleFollowUp = inngest.createFunction(
-  { id: "schedule-followup", name: "Schedule Follow-up (Legacy)" },
-  { event: "email/sent" },
-  async () => {
-    // This is now handled by pre-approved emails in the sequence
-    return { message: "Replaced by pre-approved email system" };
   }
 );

@@ -24,16 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import type { ContextFlag, ContextFlagType } from "@/types/database";
-
-const flagTypeLabels: Record<ContextFlagType, string> = {
-  same_school: "Same School",
-  same_hometown: "Same Hometown",
-  mutual_connection: "Mutual Connection",
-  firm_news: "Firm News",
-  shared_interest: "Shared Interest",
-  previous_interaction: "Previous Interaction",
-  custom: "Custom",
-};
+import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
 
 const flagTypeDescriptions: Record<ContextFlagType, string> = {
   same_school: "You attended the same school as this contact",
@@ -143,7 +134,7 @@ export function ContextFlagsSection({
                 >
                   <div className="space-y-1">
                     <Badge variant="secondary">
-                      {flagTypeLabels[flag.flag_type]}
+                      {CONTEXT_FLAG_LABELS[flag.flag_type]}
                     </Badge>
                     <p className="text-sm text-gray-700">{flag.flag_value}</p>
                   </div>
@@ -183,11 +174,11 @@ export function ContextFlagsSection({
                   <SelectValue placeholder="Select a context type..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(flagTypeLabels) as ContextFlagType[]).map(
+                  {(Object.keys(CONTEXT_FLAG_LABELS) as ContextFlagType[]).map(
                     (type) => (
                       <SelectItem key={type} value={type}>
                         <div className="flex flex-col">
-                          <span>{flagTypeLabels[type]}</span>
+                          <span>{CONTEXT_FLAG_LABELS[type]}</span>
                         </div>
                       </SelectItem>
                     )
@@ -227,7 +218,7 @@ export function ContextFlagsSection({
             <Button
               onClick={handleAddFlag}
               disabled={isSubmitting || !flagType || !flagValue.trim()}
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-blue-500 hover:bg-blue-400"
             >
               {isSubmitting ? "Adding..." : "Add Flag"}
             </Button>

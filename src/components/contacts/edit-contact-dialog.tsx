@@ -294,7 +294,7 @@ export function EditContactDialog({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-amber-600 hover:bg-amber-700"
+                className="bg-blue-500 hover:bg-blue-400"
               >
                 {isSubmitting ? "Saving..." : "Save Changes"}
               </Button>

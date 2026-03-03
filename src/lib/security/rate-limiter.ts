@@ -16,10 +16,10 @@ interface RateLimitResult {
 
 /** Pre-defined rate limit configurations. */
 export const RATE_LIMITS = {
-  EMAIL_GENERATE: {
-    actionType: "email_generate",
+  EMAIL_GENERATE_BURST: {
+    actionType: "email_generate_burst",
     maxRequests: 20,
-    windowMs: 60 * 60 * 1000, // 1 hour
+    windowMs: 60 * 1000, // 1 minute
   },
   EMAIL_SEND_DAILY: {
     actionType: "email_send_daily",

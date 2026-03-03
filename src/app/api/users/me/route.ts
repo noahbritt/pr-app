@@ -37,6 +37,7 @@ export async function GET() {
 
     // Don't return tokens
     const { google_access_token, google_refresh_token, ...safeUser } = user;
+    void google_refresh_token;
 
     return NextResponse.json({
       ...safeUser,
@@ -106,6 +107,7 @@ export async function PATCH(request: NextRequest) {
 
     // Don't return tokens
     const { google_access_token, google_refresh_token, ...safeData } = data;
+    void google_refresh_token;
 
     return NextResponse.json({
       ...safeData,

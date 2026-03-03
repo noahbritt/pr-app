@@ -438,7 +438,7 @@ john.smith@email.com
             <Button
               type="submit"
               disabled={isSaving}
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-blue-500 hover:bg-blue-400"
             >
               {isSaving ? (
                 <>

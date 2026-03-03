@@ -33,7 +33,7 @@ interface SidebarProps {
 export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick }: SidebarProps) {
   const pathname = usePathname();
 
-  const allPaused = activeSequenceCount !== undefined && activeSequenceCount !== null && activeSequenceCount === 0;
+  const noActiveSequences = activeSequenceCount !== undefined && activeSequenceCount !== null && activeSequenceCount === 0;
   const hasActiveSequences = activeSequenceCount !== undefined && activeSequenceCount !== null && activeSequenceCount > 0;
 
   return (
@@ -69,10 +69,10 @@ export function Sidebar({ onPauseAll, isPausing, activeSequenceCount, onNavClick
 
       {/* Emergency Pause Button */}
       <div className="border-t border-white/10 p-3">
-        {allPaused ? (
+        {noActiveSequences ? (
           <div className="flex items-center justify-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-sm text-emerald-300">
             <CheckCircle className="h-4 w-4" />
-            All Sequences Paused
+            No Active Sequences
           </div>
         ) : (
           <Button
