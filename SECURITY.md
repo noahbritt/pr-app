@@ -78,7 +78,7 @@ Internal security documentation for the CoffeePing development team.
 ## Security Headers
 
 Configured in `next.config.ts`:
-- `Content-Security-Policy` (includes `unsafe-inline` compatibility for Clerk auth pages)
+- `Content-Security-Policy` (static policy with Clerk-compatible `unsafe-inline` allowance on auth pages)
 - `Strict-Transport-Security` (HSTS)
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
@@ -89,7 +89,7 @@ Configured in `next.config.ts`:
 ## GDPR Compliance
 
 - **Data Export:** `GET /api/user/export-data` — returns all user data as JSON download.
-- **Account Deletion:** `DELETE /api/user/delete-account` — revokes Google tokens and deletes user (cascading to all related data).
+- **Account Deletion:** `DELETE /api/user/delete-account` — revokes Google tokens, tombstones the Clerk ID to prevent silent recreation, deletes app data, and attempts Clerk user deletion.
 - Consent tracking via `gdpr_consent_at`, `gdpr_consent_version`, `data_processing_agreed` columns.
 
 ## Incident Response

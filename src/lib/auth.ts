@@ -3,10 +3,30 @@ import { supabaseAdmin } from "./supabase/server";
 import { encryptToken, CURRENT_KEY_VERSION } from "@/lib/security/encryption";
 import type { User } from "@/types/database";
 
+async function getDeletedUserTombstone(clerkId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("deleted_clerk_users")
+    .select("clerk_id")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error checking deleted user tombstone:", error);
+    return null;
+  }
+
+  return data;
+}
+
 // Get or create user in our database
 export async function getOrCreateUser(): Promise<User | null> {
   const { userId } = await auth();
   if (!userId) return null;
+
+  const deletedUser = await getDeletedUserTombstone(userId);
+  if (deletedUser) {
+    return null;
+  }
 
   const clerkUser = await currentUser();
   if (!clerkUser) return null;
@@ -35,6 +55,22 @@ export async function getOrCreateUser(): Promise<User | null> {
       .single();
 
     if (createError) {
+      // A concurrent first request may have inserted the row after our initial read.
+      if (createError.code === "23505") {
+        const { data: racedUser, error: retryError } = await supabaseAdmin
+          .from("users")
+          .select("*")
+          .eq("clerk_id", userId)
+          .single();
+
+        if (racedUser) {
+          return racedUser as User;
+        }
+
+        console.error("User creation raced but retry fetch failed:", retryError);
+        return null;
+      }
+
       console.error("Error creating user:", createError);
       return null;
     }
