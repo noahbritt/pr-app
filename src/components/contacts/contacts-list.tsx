@@ -79,7 +79,7 @@ export function ContactsList() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border bg-white p-8 text-center text-gray-500">
+      <div className="rounded-lg border border-white/10 bg-[#12121A] p-8 text-center text-white/60">
         Loading contacts...
       </div>
     );
@@ -87,9 +87,9 @@ export function ContactsList() {
 
   if (contacts.length === 0) {
     return (
-      <div className="rounded-lg border bg-white p-8 text-center">
-        <p className="text-gray-500">No contacts found</p>
-        <p className="mt-1 text-sm text-gray-400">
+      <div className="rounded-lg border border-white/10 bg-[#12121A] p-8 text-center">
+        <p className="text-white/60">No contacts found</p>
+        <p className="mt-1 text-sm text-white/40">
           Add your first contact to get started
         </p>
       </div>
@@ -101,7 +101,7 @@ export function ContactsList() {
       {/* Mobile card view */}
       <div className="space-y-3 md:hidden">
         {contacts.map((contact) => (
-          <div key={contact.id} className="rounded-lg border bg-white p-4">
+          <div key={contact.id} className="rounded-lg border border-white/10 bg-[#12121A] p-4">
             <div className="flex items-start justify-between">
               <Link
                 href={`/contacts/${contact.id}`}
@@ -113,10 +113,10 @@ export function ContactsList() {
                   className="h-10 w-10"
                 />
                 <div>
-                  <p className="font-medium text-gray-900">
+                  <p className="font-medium text-white">
                     {contact.first_name} {contact.last_name}
                   </p>
-                  <p className="text-sm text-gray-500">{contact.firm}</p>
+                  <p className="text-sm text-white/60">{contact.firm}</p>
                 </div>
               </Link>
               <DropdownMenu>

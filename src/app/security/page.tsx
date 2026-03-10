@@ -39,8 +39,9 @@ export default function SecurityPage() {
             </div>
             <ul className="list-inside list-disc space-y-2 text-white/70">
               <li>
-                All Google OAuth tokens are encrypted at rest using AES-256-GCM
-                before being stored in our database.
+                Production deployments can encrypt Google OAuth tokens with
+                Google Cloud KMS before storing them in the database. Local
+                development can fall back to AES-256-GCM with a local key.
               </li>
               <li>
                 OAuth state parameters are signed with HMAC-SHA256 to prevent
@@ -67,6 +68,10 @@ export default function SecurityPage() {
               <li>
                 Reply detection uses Gmail metadata only (headers) &mdash; we
                 check who replied, not what they said.
+              </li>
+              <li>
+                Google API data is used only for user-facing outreach workflows,
+                never for advertising, resale, or generalized model training.
               </li>
               <li>
                 Outbound email body content is not persisted in CoffeePing

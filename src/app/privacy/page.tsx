@@ -45,13 +45,28 @@ export default function PrivacyPage() {
               creating drafts for scheduled follow-ups, and reply-detection metadata). We do not fetch full
               inbox content for general reading.
             </p>
+            <p className="mt-3 leading-relaxed">
+              CoffeePing uses Google API data only to provide the features you explicitly enable inside the
+              product, such as sending outreach, storing follow-up drafts in Gmail, and stopping sequences
+              when a reply is detected from message metadata.
+            </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-white">Security</h2>
             <p className="mt-3 leading-relaxed">
-              OAuth credentials are encrypted at rest using AES-256-GCM. Access controls and audit
-              logging are applied to sensitive operations.
+              OAuth credentials are encrypted at rest. Production deployments can use Google Cloud KMS for
+              managed key protection, while local development can fall back to AES-256-GCM with a local key.
+              Access controls and audit logging are applied to sensitive operations.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-white">Google API Data Use</h2>
+            <p className="mt-3 leading-relaxed">
+              CoffeePing&apos;s use of information received from Google APIs is limited to delivering and
+              securing the features described in this policy. We do not use Gmail API data for advertising,
+              data resale, or generalized model training.
             </p>
           </section>
 

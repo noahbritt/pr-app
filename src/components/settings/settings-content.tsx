@@ -27,6 +27,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { GmailAccessDisclosure } from "@/components/security/gmail-access-disclosure";
 import { toast } from "sonner";
 
 const profileSchema = z.object({
@@ -220,6 +221,7 @@ export function SettingsContent() {
             </div>
           ) : (
             <div className="space-y-4">
+              <GmailAccessDisclosure showTestingModeNote />
               <Alert>
                 <X className="h-4 w-4 text-red-500" />
                 <AlertDescription>
@@ -231,7 +233,7 @@ export function SettingsContent() {
               </Alert>
               <Button onClick={handleConnectGmail}>
                 <Mail className="mr-2 h-4 w-4" />
-                Connect Gmail
+                Review permissions and connect Gmail
               </Button>
             </div>
           )}

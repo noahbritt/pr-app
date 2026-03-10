@@ -4,21 +4,25 @@ Internal security documentation for the CoffeePing development team.
 
 ## Encryption
 
-### Token Encryption (AES-256-GCM)
+### Token Encryption
 - **File:** `src/lib/security/token-encryption.ts`
-- Google OAuth access and refresh tokens are encrypted before storage using AES-256-GCM.
-- Format: `enc:base64(iv + authTag + ciphertext)` — 12-byte IV, 16-byte auth tag.
-- The encryption key is derived from `TOKEN_ENCRYPTION_KEY` via SHA-256.
-- Backward compatibility: plaintext tokens (without the `enc:` prefix) are returned as-is during decryption.
+- Google OAuth access and refresh tokens are encrypted before storage.
+- Production deployments can use Google Cloud KMS via `TOKEN_ENCRYPTION_PROVIDER=gcp-kms`.
+- Local development can fall back to AES-256-GCM via `TOKEN_ENCRYPTION_PROVIDER=env`.
+- Formats:
+  - `gcp-kms:v1:...` for Cloud KMS-backed ciphertext
+  - `env:v1:...` for local AES-256-GCM ciphertext
+  - legacy `enc:...` remains decryptable for backward compatibility
+- Backward compatibility: plaintext tokens (without a prefix) are returned as-is during decryption.
 
 ### Key Rotation
 - **File:** `src/lib/security/encryption.ts`
 - `encryption_key_version` column tracks which key version encrypted each user's tokens.
 - To rotate keys:
-  1. Set the new key in `TOKEN_ENCRYPTION_KEY`.
+  1. Create or rotate the Google Cloud KMS crypto key (preferred) or local env key.
   2. Bump `CURRENT_KEY_VERSION` in `encryption.ts`.
-  3. Run a migration script that re-encrypts tokens where `encryption_key_version < CURRENT_KEY_VERSION`.
-- There is no automatic rotation helper yet; re-encryption should be done via a one-time migration script.
+  3. Re-encrypt tokens where `encryption_key_version < CURRENT_KEY_VERSION`.
+- Existing legacy tokens are also re-encrypted opportunistically when Gmail clients are loaded under the KMS-backed provider.
 
 ### OAuth State Signing
 - **File:** `src/lib/security/oauth-state.ts`
@@ -96,7 +100,7 @@ Configured in `next.config.ts`:
 
 1. **Identify** the scope of the issue (data leak, unauthorized access, etc.).
 2. **Contain** by revoking affected tokens and disabling compromised accounts.
-3. **Rotate** the `TOKEN_ENCRYPTION_KEY` if encryption is compromised (see Key Rotation above).
+3. **Rotate** the Google Cloud KMS key or `TOKEN_ENCRYPTION_KEY` depending on the active token-encryption provider.
 4. **Notify** affected users within 72 hours per GDPR requirements.
 5. **Document** the incident, root cause, and remediation steps.
 

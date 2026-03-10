@@ -96,7 +96,7 @@ export default function DashboardPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Loading dashboard...</p>
+        <p className="text-white/60">Loading dashboard...</p>
       </div>
     );
   }
@@ -104,8 +104,12 @@ export default function DashboardPage() {
   if (!data) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-12">
-        <p className="text-gray-500">Failed to load dashboard</p>
-        <Button variant="outline" onClick={fetchDashboard}>
+        <p className="text-white/60">Failed to load dashboard</p>
+        <Button
+          variant="outline"
+          className="border-white/15 bg-white/5 text-white hover:bg-white/10"
+          onClick={fetchDashboard}
+        >
           Retry
         </Button>
       </div>
@@ -117,8 +121,8 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+          <p className="text-sm text-white/60">
             Track your networking pipeline at a glance
           </p>
         </div>
@@ -133,29 +137,29 @@ export default function DashboardPage() {
       {/* Stats Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/contacts">
-          <Card className="cursor-pointer transition-shadow hover:shadow-md">
+          <Card className="cursor-pointer border-white/10 bg-[#12121A] transition-colors hover:border-white/20 hover:bg-white/[0.04]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-gray-500">
+              <CardTitle className="text-sm font-medium text-white/60">
                 Total Contacts
               </CardTitle>
-              <Users className="h-4 w-4 text-gray-400" />
+              <Users className="h-4 w-4 text-white/45" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{data.stats.total_contacts}</p>
+              <p className="text-2xl font-bold text-white">{data.stats.total_contacts}</p>
             </CardContent>
           </Card>
         </Link>
 
         <Link href="/sequences">
-          <Card className="cursor-pointer transition-shadow hover:shadow-md">
+          <Card className="cursor-pointer border-white/10 bg-[#12121A] transition-colors hover:border-white/20 hover:bg-white/[0.04]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-gray-500">
+              <CardTitle className="text-sm font-medium text-white/60">
                 Emails This Week
               </CardTitle>
-              <Mail className="h-4 w-4 text-gray-400" />
+              <Mail className="h-4 w-4 text-white/45" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">
+              <p className="text-2xl font-bold text-white">
                 {data.stats.emails_sent_this_week}
               </p>
             </CardContent>
@@ -163,26 +167,26 @@ export default function DashboardPage() {
         </Link>
 
         <Link href="/contacts?status=replied">
-          <Card className="cursor-pointer transition-shadow hover:shadow-md">
+          <Card className="cursor-pointer border-white/10 bg-[#12121A] transition-colors hover:border-white/20 hover:bg-white/[0.04]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-gray-500">
+              <CardTitle className="text-sm font-medium text-white/60">
                 Response Rate
               </CardTitle>
-              <TrendingUp className="h-4 w-4 text-gray-400" />
+              <TrendingUp className="h-4 w-4 text-white/45" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{data.stats.response_rate}%</p>
+              <p className="text-2xl font-bold text-white">{data.stats.response_rate}%</p>
             </CardContent>
           </Card>
         </Link>
 
         <Link href="/contacts?status=meeting_scheduled">
-          <Card className="cursor-pointer transition-shadow hover:shadow-md">
+          <Card className="cursor-pointer border-white/10 bg-[#12121A] transition-colors hover:border-white/20 hover:bg-white/[0.04]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-gray-500">
+              <CardTitle className="text-sm font-medium text-white/60">
                 Meetings Scheduled
               </CardTitle>
-              <Clock className="h-4 w-4 text-gray-400" />
+              <Clock className="h-4 w-4 text-white/45" />
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold text-indigo-300">
@@ -195,10 +199,10 @@ export default function DashboardPage() {
 
       {/* Active Sequences & Pending Drafts Section */}
       {(data.pendingDrafts.length > 0 || data.activeSequences.length > 0) && (
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-blue-400/20 bg-[#101722]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-blue-800">
-              <Mail className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-white">
+              <Mail className="h-5 w-5 text-blue-300" />
               {data.pendingDrafts.length > 0 ? "Scheduled Follow-ups" : "Active Outreach"}
             </CardTitle>
           </CardHeader>
@@ -206,7 +210,7 @@ export default function DashboardPage() {
             {data.pendingDrafts.map((draft) => (
               <div
                 key={draft.id}
-                className="flex items-center justify-between rounded-lg bg-white p-3 shadow-sm"
+                className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3"
               >
                 <div className="flex items-center gap-3">
                   <ContactAvatar
@@ -216,19 +220,23 @@ export default function DashboardPage() {
                     fallbackClassName="text-sm"
                   />
                   <div>
-                    <p className="text-sm font-medium">
+                    <p className="text-sm font-medium text-white">
                       {draft.step_number === 0
                         ? "Draft email"
                         : `Follow-up #${draft.step_number}`}{" "}
                       for {draft.contact.first_name} {draft.contact.last_name}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-white/60">
                       {draft.contact.firm}
                     </p>
                   </div>
                 </div>
                 <Link href={`/compose/${draft.contact.id}`}>
-                  <Button size="sm" variant="outline">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-white/15 bg-white/5 text-white hover:bg-white/10"
+                  >
                     Review
                     <ArrowRight className="ml-1 h-3 w-3" />
                   </Button>
@@ -237,12 +245,16 @@ export default function DashboardPage() {
             ))}
 
             {data.activeSequences.length > 0 && data.pendingDrafts.length === 0 && (
-              <div className="flex items-center justify-between rounded-lg bg-white p-3 shadow-sm">
-                <p className="text-sm text-gray-600">
+              <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3">
+                <p className="text-sm text-white/70">
                   {data.activeSequences.length} contact{data.activeSequences.length > 1 ? "s" : ""} being tracked for follow-ups
                 </p>
                 <Link href="/sequences">
-                  <Button size="sm" variant="outline">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-white/15 bg-white/5 text-white hover:bg-white/10"
+                  >
                     View Sequences
                     <ArrowRight className="ml-1 h-3 w-3" />
                   </Button>
@@ -255,14 +267,14 @@ export default function DashboardPage() {
 
       {/* Pipeline View */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">Pipeline</h2>
+        <h2 className="text-lg font-semibold text-white">Pipeline</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
           {DASHBOARD_PIPELINE_STATUSES.map((status) => (
-            <Card key={status} className={`${DASHBOARD_PIPELINE_COLORS[status]} border-2`}>
+            <Card key={status} className={`${DASHBOARD_PIPELINE_COLORS[status]} border-2 shadow-none`}>
               <CardHeader className="pb-2">
-                <CardTitle className="flex items-center justify-between text-sm font-medium">
+                <CardTitle className="flex items-center justify-between text-sm font-medium text-white">
                   <span>{CONTACT_STATUS_LABELS[status]}</span>
-                  <Badge variant="secondary">
+                  <Badge variant="secondary" className="bg-black/25 text-white/90">
                     {data.stats[status as keyof typeof data.stats]}
                   </Badge>
                 </CardTitle>
@@ -272,12 +284,12 @@ export default function DashboardPage() {
                   <Link
                     key={contact.id}
                     href={`/contacts/${contact.id}`}
-                    className="block rounded-md bg-white p-2 shadow-sm hover:shadow transition-shadow"
+                    className="block rounded-md border border-white/10 bg-white/5 p-2 transition-colors hover:bg-white/10"
                   >
-                    <p className="text-sm font-medium truncate">
+                    <p className="truncate text-sm font-medium text-white">
                       {contact.first_name} {contact.last_name}
                     </p>
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="truncate text-xs text-white/60">
                       {contact.firm}
                     </p>
                   </Link>
@@ -286,7 +298,7 @@ export default function DashboardPage() {
                   3 && (
                   <Link
                     href={`/contacts?status=${status}`}
-                    className="block text-center text-xs text-gray-500 hover:text-gray-700"
+                    className="block text-center text-xs text-white/60 hover:text-white/85"
                   >
                     +
                     {(data.stats[status as keyof typeof data.stats] as number) -
@@ -295,7 +307,7 @@ export default function DashboardPage() {
                   </Link>
                 )}
                 {data.contactsByStatus[status]?.length === 0 && (
-                  <p className="text-xs text-gray-400 text-center py-2">
+                  <p className="py-2 text-center text-xs text-white/45">
                     No contacts
                   </p>
                 )}
@@ -308,13 +320,13 @@ export default function DashboardPage() {
       {/* Quick Actions */}
       <div className="flex flex-wrap items-center gap-4">
         <Link href="/contacts">
-          <Button variant="outline">
+          <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10">
             View All Contacts
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </Link>
         <Link href="/sequences">
-          <Button variant="outline">
+          <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10">
             Manage Sequences
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>

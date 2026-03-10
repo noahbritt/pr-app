@@ -8,7 +8,10 @@
 
 import { encryptToken, decryptToken } from "./token-encryption";
 
-/** Current key version — bump this when rotating TOKEN_ENCRYPTION_KEY. */
-export const CURRENT_KEY_VERSION = 1;
+/**
+ * Current token-encryption scheme version.
+ * v2 introduces provider-based encryption with Google Cloud KMS support.
+ */
+export const CURRENT_KEY_VERSION = 2;
 
 export { encryptToken, decryptToken };

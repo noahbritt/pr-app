@@ -127,8 +127,8 @@ export default function SequencesPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Sequences</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-white">Sequences</h1>
+          <p className="text-sm text-white/60">
             Manage your email sequences and follow-ups
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function SequencesPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-500">
+            <CardTitle className="text-sm font-medium text-white/60">
               Active Sequences
             </CardTitle>
           </CardHeader>
@@ -154,7 +154,7 @@ export default function SequencesPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-500">
+            <CardTitle className="text-sm font-medium text-white/60">
               Paused
             </CardTitle>
           </CardHeader>
@@ -164,7 +164,7 @@ export default function SequencesPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-500">
+            <CardTitle className="text-sm font-medium text-white/60">
               Total Sequences
             </CardTitle>
           </CardHeader>
@@ -192,13 +192,13 @@ export default function SequencesPage() {
 
       {/* Sequences Table */}
       {isLoading ? (
-        <div className="rounded-lg border bg-white p-8 text-center text-gray-500">
+        <div className="rounded-lg border border-white/10 bg-[#12121A] p-8 text-center text-white/60">
           Loading sequences...
         </div>
       ) : sequences.length === 0 ? (
-        <div className="rounded-lg border bg-white p-8 text-center">
-          <p className="text-gray-500">No sequences found</p>
-          <p className="mt-1 text-sm text-gray-400">
+        <div className="rounded-lg border border-white/10 bg-[#12121A] p-8 text-center">
+          <p className="text-white/60">No sequences found</p>
+          <p className="mt-1 text-sm text-white/40">
             Start a sequence by adding a contact, then composing your first email
           </p>
           <div className="mt-4">

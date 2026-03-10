@@ -93,12 +93,12 @@ export async function updateUserGoogleTokens(
     google_refresh_token?: string;
     encryption_key_version: number;
   } = {
-    google_access_token: encryptToken(accessToken),
+    google_access_token: await encryptToken(accessToken),
     encryption_key_version: CURRENT_KEY_VERSION,
   };
 
   if (refreshToken) {
-    updateData.google_refresh_token = encryptToken(refreshToken);
+    updateData.google_refresh_token = await encryptToken(refreshToken);
   }
 
   const { error } = await supabaseAdmin

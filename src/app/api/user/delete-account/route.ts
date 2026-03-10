@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
-import { decryptToken } from "@/lib/security/token-encryption";
+import { decryptToken } from "@/lib/security/encryption";
 
 async function revokeGoogleToken(token: string, tokenType: "access" | "refresh") {
   const response = await fetch("https://oauth2.googleapis.com/revoke", {
@@ -35,12 +35,12 @@ export async function DELETE() {
     if (user.google_refresh_token || user.google_access_token) {
       try {
         if (user.google_refresh_token) {
-          const refreshToken = decryptToken(user.google_refresh_token);
+          const refreshToken = await decryptToken(user.google_refresh_token);
           await revokeGoogleToken(refreshToken, "refresh");
         }
 
         if (user.google_access_token) {
-          const accessToken = decryptToken(user.google_access_token);
+          const accessToken = await decryptToken(user.google_access_token);
           await revokeGoogleToken(accessToken, "access");
         }
       } catch (error) {

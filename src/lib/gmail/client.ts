@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 import { updateUserGoogleTokens } from "@/lib/auth";
-import { decryptToken } from "@/lib/security/token-encryption";
+import { decryptToken, tokenNeedsReEncryption } from "@/lib/security/token-encryption";
 import { validateEnvironment } from "@/lib/env";
 import type { User } from "@/types/database";
 
@@ -33,10 +33,39 @@ export async function getGmailClient(user: User) {
     throw new Error("User has not connected Gmail");
   }
 
+  const decryptedAccessToken = await decryptToken(user.google_access_token);
+  const decryptedRefreshToken = user.google_refresh_token
+    ? await decryptToken(user.google_refresh_token)
+    : undefined;
+
+  if (
+    tokenNeedsReEncryption(user.google_access_token) ||
+    tokenNeedsReEncryption(user.google_refresh_token)
+  ) {
+    try {
+      const saved = await updateUserGoogleTokens(
+        user.id,
+        decryptedAccessToken,
+        decryptedRefreshToken
+      );
+
+      if (!saved) {
+        console.error("Failed to migrate Google OAuth tokens to managed encryption", {
+          userId: user.id,
+        });
+      }
+    } catch (error) {
+      console.error("Unexpected error migrating Google OAuth tokens to managed encryption", {
+        userId: user.id,
+        error,
+      });
+    }
+  }
+
   const client = getOAuth2Client();
   client.setCredentials({
-    access_token: decryptToken(user.google_access_token),
-    refresh_token: user.google_refresh_token ? decryptToken(user.google_refresh_token) : undefined,
+    access_token: decryptedAccessToken,
+    refresh_token: decryptedRefreshToken,
   });
 
   // Set up token refresh handler — encrypts via updateUserGoogleTokens

@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { GmailAccessDisclosure } from "@/components/security/gmail-access-disclosure";
 import {
   Form,
   FormControl,
@@ -340,10 +341,11 @@ export function OnboardingWizard() {
                 <p className="mt-1 text-sm text-white/60">
                   CoffeePing sends emails directly from your Gmail account.
                   Signing in with Google is separate from granting Gmail API
-                  access. If you see Google &quot;Access blocked&quot; (403),
-                  your email may need to be added as an approved test user.
+                  access.
                 </p>
               </div>
+
+              <GmailAccessDisclosure showTestingModeNote />
 
               {gmailConnected ? (
                 <div className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-4">
@@ -362,7 +364,7 @@ export function OnboardingWizard() {
                   onClick={handleConnectGmail}
                 >
                   <Mail className="mr-2 h-4 w-4" />
-                  Connect Gmail
+                  Review permissions and connect Gmail
                 </Button>
               )}
 
