@@ -9,6 +9,15 @@ function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, " ").replace(/[\x00-\x1F\x7F]/g, "").trim();
 }
 
+function encodeMimeHeader(value: string): string {
+  const sanitized = sanitizeHeaderValue(value);
+  if (/^[\x20-\x7E]*$/.test(sanitized)) {
+    return sanitized;
+  }
+
+  return `=?UTF-8?B?${Buffer.from(sanitized, "utf8").toString("base64")}?=`;
+}
+
 function extractEmailAddress(fromHeaderValue: string): string | null {
   const angleMatch = fromHeaderValue.match(/<([^>]+)>/);
   const raw = angleMatch?.[1] ?? fromHeaderValue;
@@ -107,7 +116,7 @@ function createEmailContent(
   const fullBody = signature ? `${body}\n\n${signature}` : body;
   const safeTo = sanitizeHeaderValue(to);
   const safeFrom = sanitizeHeaderValue(from);
-  const safeSubject = sanitizeHeaderValue(subject);
+  const safeSubject = encodeMimeHeader(subject);
 
   const headers = [
     `To: ${safeTo}`,
@@ -115,6 +124,7 @@ function createEmailContent(
     `Subject: ${safeSubject}`,
     "MIME-Version: 1.0",
     'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
   ];
 
   // Use RFC 2822-compliant Message-ID format for In-Reply-To/References

@@ -62,6 +62,14 @@ function extractEmailPayload(rawText: string): GeneratedEmail {
 
 const SYSTEM_PROMPT = `You are an expert at writing networking emails for college students trying to break into investment banking.
 
+FINANCE ROLE TAXONOMY RULES:
+- Investment banking, M&A advisory, capital markets, and industry coverage roles at banks are SELL-SIDE roles.
+- Private equity, hedge funds, venture capital, growth equity, family offices, and long-only asset management are BUY-SIDE roles.
+- Never describe an investment banking role at a bank as buy-side.
+- If the recipient works in investment banking at a bank, phrases like "sell-side", "banking", "advisory", "coverage", or the specific group name are acceptable. "Buy-side" is not.
+- Be financially precise. If you are not sure, use neutral wording like "investment banking", "advisory", or "[group] team" rather than risk using the wrong side of the market.
+- HSBC TMT investment banking is a SELL-SIDE role, not a buy-side role.
+
 FOR INITIAL OUTREACH EMAILS:
 - Keep it to 4-6 sentences maximum
 - Open with something specific showing you researched this person (recent deal, shared background, mutual connection)
@@ -131,6 +139,98 @@ interface GenerateEmailParams {
   stepNumber: number;
   previousEmails?: { subject: string; body: string }[];
   feedback?: string;
+}
+
+function isLikelySellSideRole(contact: Contact): boolean {
+  const roleText = [
+    contact.title,
+    contact.group_name,
+    contact.firm,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  const explicitBuySideSignals = [
+    "private equity",
+    "growth equity",
+    "venture capital",
+    "hedge fund",
+    "asset management",
+    "investment management",
+    "long only",
+    "family office",
+    "sovereign wealth",
+  ];
+
+  if (explicitBuySideSignals.some((signal) => roleText.includes(signal))) {
+    return false;
+  }
+
+  const sellSideSignals = [
+    "investment banking",
+    "m&a",
+    "mergers",
+    "acquisitions",
+    "capital markets",
+    "equity capital markets",
+    "debt capital markets",
+    "leveraged finance",
+    "coverage",
+    "advisory",
+    "tmt",
+    "industrials",
+    "healthcare",
+    "consumer",
+    "financial sponsors",
+    "restructuring",
+  ];
+
+  const bankSignals = [
+    "bank",
+    "securities",
+    "goldman sachs",
+    "morgan stanley",
+    "j.p. morgan",
+    "jp morgan",
+    "hsbc",
+    "barclays",
+    "citi",
+    "citigroup",
+    "ubs",
+    "evercore",
+    "lazard",
+    "centerview",
+    "moelis",
+    "pjt",
+    "jefferies",
+    "perella",
+    "rothschild",
+    "baird",
+    "wells fargo",
+    "bank of america",
+  ];
+
+  return (
+    sellSideSignals.some((signal) => roleText.includes(signal)) ||
+    bankSignals.some((signal) => roleText.includes(signal))
+  );
+}
+
+function enforceFinanceTerminology(email: GeneratedEmail, contact: Contact): GeneratedEmail {
+  if (!isLikelySellSideRole(contact)) {
+    return email;
+  }
+
+  const fixBuySideReference = (text: string) =>
+    text
+      .replace(/\bbuy-side\b/gi, "sell-side")
+      .replace(/\bbuyside\b/gi, "sell-side");
+
+  return {
+    subject: fixBuySideReference(email.subject),
+    body: fixBuySideReference(email.body),
+  };
 }
 
 export async function generateEmail(
@@ -251,7 +351,8 @@ Final follow-up guidelines:
 
   // Parse the JSON response
   try {
-    return extractEmailPayload(textContent.text);
+    const parsed = extractEmailPayload(textContent.text);
+    return enforceFinanceTerminology(parsed, contact);
   } catch {
     // Avoid logging model output directly because it may contain PII.
     console.error("Failed to parse AI response as JSON", {
