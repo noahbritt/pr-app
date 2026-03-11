@@ -168,7 +168,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Loading...</p>
+        <p className="text-white/50">Loading...</p>
       </div>
     );
   }
@@ -176,7 +176,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
   if (!contact) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Contact not found</p>
+        <p className="text-white/50">Contact not found</p>
       </div>
     );
   }
@@ -192,10 +192,10 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-white">
               {stepNumber === 0 ? "Compose Email" : `Follow-up #${stepNumber}`}
             </h1>
-            <p className="text-gray-500">
+            <p className="text-white/50">
               to {contact.first_name} {contact.last_name}
             </p>
           </div>
@@ -220,18 +220,18 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
                   <p className="font-medium">
                     {contact.first_name} {contact.last_name}
                   </p>
-                  <p className="text-sm text-gray-500">{contact.email}</p>
+                  <p className="text-sm text-white/50">{contact.email}</p>
                 </div>
               </div>
 
               <Separator />
 
               <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-gray-600">
+                <div className="flex items-center gap-2 text-white/60">
                   <Building2 className="h-4 w-4" />
                   <span>{contact.firm}</span>
                 </div>
-                <div className="flex items-center gap-2 text-gray-600">
+                <div className="flex items-center gap-2 text-white/60">
                   <Briefcase className="h-4 w-4" />
                   <span>
                     {contact.title}
@@ -239,7 +239,7 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
                   </span>
                 </div>
                 {contact.school && (
-                  <div className="flex items-center gap-2 text-gray-600">
+                  <div className="flex items-center gap-2 text-white/60">
                     <GraduationCap className="h-4 w-4" />
                     <span>{contact.school}</span>
                   </div>
@@ -264,12 +264,12 @@ export function ComposeEmail({ contactId }: ComposeEmailProps) {
                       <Badge variant="secondary" className="mb-1">
                         {CONTEXT_FLAG_LABELS[flag.flag_type] || flag.flag_type}
                       </Badge>
-                      <p className="text-gray-600">{flag.flag_value}</p>
+                      <p className="text-white/60">{flag.flag_value}</p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-white/50">
                   <p>No personalization flags set.</p>
                   <Link
                     href={`/contacts/${contactId}`}

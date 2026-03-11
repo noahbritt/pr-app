@@ -21,7 +21,7 @@ function ContactsPageContent() {
 
 export default function ContactsPage() {
   return (
-    <Suspense fallback={<div className="py-12 text-center text-gray-500">Loading contacts...</div>}>
+    <Suspense fallback={<div className="py-12 text-center text-white/50">Loading contacts...</div>}>
       <ContactsPageContent />
     </Suspense>
   );

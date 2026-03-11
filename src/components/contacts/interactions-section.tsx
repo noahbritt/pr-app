@@ -50,13 +50,13 @@ const interactionTypeConfig: Record<
   InteractionType,
   { label: string; icon: React.ElementType; color: string }
 > = {
-  call: { label: "Phone Call", icon: Phone, color: "bg-blue-100 text-blue-700" },
+  call: { label: "Phone Call", icon: Phone, color: "bg-blue-500/15 text-blue-300" },
   coffee_chat: { label: "Coffee Chat", icon: Coffee, color: "bg-blue-500/15 text-blue-300" },
-  video_call: { label: "Video Call", icon: Video, color: "bg-purple-100 text-purple-700" },
-  in_person: { label: "In Person", icon: Users, color: "bg-green-100 text-green-700" },
-  email_reply: { label: "Email Reply", icon: Mail, color: "bg-gray-100 text-gray-700" },
-  linkedin_message: { label: "LinkedIn", icon: Linkedin, color: "bg-sky-100 text-sky-700" },
-  other: { label: "Other", icon: MessageSquare, color: "bg-gray-100 text-gray-700" },
+  video_call: { label: "Video Call", icon: Video, color: "bg-purple-500/15 text-purple-300" },
+  in_person: { label: "In Person", icon: Users, color: "bg-green-500/15 text-green-300" },
+  email_reply: { label: "Email Reply", icon: Mail, color: "bg-white/10 text-white/70" },
+  linkedin_message: { label: "LinkedIn", icon: Linkedin, color: "bg-sky-500/15 text-sky-300" },
+  other: { label: "Other", icon: MessageSquare, color: "bg-white/10 text-white/70" },
 };
 
 export function InteractionsSection({
@@ -256,12 +256,12 @@ export function InteractionsSection({
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <p className="text-sm text-gray-500">Loading...</p>
+          <p className="text-sm text-white/50">Loading...</p>
         ) : interactions.length === 0 ? (
           <div className="text-center py-6">
-            <Coffee className="h-10 w-10 text-gray-300 mx-auto mb-2" />
-            <p className="text-sm text-gray-500">No interactions logged yet</p>
-            <p className="text-xs text-gray-400 mt-1">
+            <Coffee className="h-10 w-10 text-white/30 mx-auto mb-2" />
+            <p className="text-sm text-white/50">No interactions logged yet</p>
+            <p className="text-xs text-white/40 mt-1">
               Log calls, meetings, and chats with {contactFirstName}
             </p>
           </div>
@@ -275,7 +275,7 @@ export function InteractionsSection({
               return (
                 <div
                   key={interaction.id}
-                  className="rounded-lg border p-3 hover:bg-gray-50"
+                  className="rounded-lg border border-white/10 p-3 hover:bg-white/5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-3">
@@ -296,14 +296,14 @@ export function InteractionsSection({
                             </Badge>
                           )}
                         </div>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-white/50">
                           {format(
                             new Date(interaction.interaction_date),
                             "MMM d, yyyy"
                           )}
                         </p>
                         {interaction.summary && (
-                          <p className="text-sm text-gray-700 mt-1">
+                          <p className="text-sm text-white/70 mt-1">
                             {interaction.summary}
                           </p>
                         )}
@@ -330,7 +330,7 @@ export function InteractionsSection({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                        className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10"
                         onClick={() => handleDelete(interaction.id)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -340,7 +340,7 @@ export function InteractionsSection({
 
                   {isExpanded && interaction.notes && (
                     <div className="mt-3 pt-3 border-t">
-                      <p className="text-sm text-gray-600 whitespace-pre-wrap">
+                      <p className="text-sm text-white/60 whitespace-pre-wrap">
                         {interaction.notes}
                       </p>
                     </div>

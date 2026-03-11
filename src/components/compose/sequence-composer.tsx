@@ -356,7 +356,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Loading...</p>
+        <p className="text-white/50">Loading...</p>
       </div>
     );
   }
@@ -364,7 +364,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   if (!contact) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Contact not found</p>
+        <p className="text-white/50">Contact not found</p>
       </div>
     );
   }
@@ -385,10 +385,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               </Button>
             </Link>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-2xl font-bold text-white">
                 Resume Sequence
               </h1>
-              <p className="text-gray-500">
+              <p className="text-white/50">
                 for {contact.first_name} {contact.last_name}
               </p>
             </div>
@@ -419,18 +419,18 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     <p className="font-medium">
                       {contact.first_name} {contact.last_name}
                     </p>
-                    <p className="text-sm text-gray-500">{contact.email}</p>
+                    <p className="text-sm text-white/50">{contact.email}</p>
                   </div>
                 </div>
 
                 <Separator />
 
                 <div className="space-y-2 text-sm">
-                  <div className="flex items-center gap-2 text-gray-600">
+                  <div className="flex items-center gap-2 text-white/60">
                     <Building2 className="h-4 w-4" />
                     <span>{contact.firm}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-gray-600">
+                  <div className="flex items-center gap-2 text-white/60">
                     <Briefcase className="h-4 w-4" />
                     <span>
                       {contact.title}
@@ -447,19 +447,19 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Status</span>
+                  <span className="text-white/50">Status</span>
                   <Badge className="bg-sky-500/15 text-sky-300">Paused</Badge>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Emails sent</span>
+                  <span className="text-white/50">Emails sent</span>
                   <span className="font-medium">{sentEmails.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Emails scheduled</span>
+                  <span className="text-white/50">Emails scheduled</span>
                   <span className="font-medium">{pendingEmails.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Business days between emails</span>
+                  <span className="text-white/50">Business days between emails</span>
                   <span className="font-medium">{existingSequence.follow_up_delay_days} business days</span>
                 </div>
               </CardContent>
@@ -487,13 +487,13 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                         </Badge>
                       </div>
                       {email.actual_sent_at && (
-                        <span className="text-sm text-gray-500">
+                        <span className="text-sm text-white/50">
                           {format(new Date(email.actual_sent_at), "MMM d, yyyy 'at' h:mm a")}
                         </span>
                       )}
                     </div>
-                    <p className="font-medium text-gray-900 mb-1">{email.subject}</p>
-                    <p className="text-sm text-gray-600 line-clamp-2">
+                    <p className="font-medium text-white mb-1">{email.subject}</p>
+                    <p className="text-sm text-white/60 line-clamp-2">
                       {email.body_final || email.body_draft || "Content stored in Gmail only"}
                     </p>
                   </div>
@@ -501,10 +501,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
                 {/* Pending Emails */}
                 {pendingEmails.map((email) => (
-                  <div key={email.id} className="rounded-lg border border-dashed border-blue-200 bg-blue-50/50 p-4">
+                  <div key={email.id} className="rounded-lg border border-dashed border-blue-400/25 bg-blue-500/10 p-4">
                     <div className="flex items-start justify-between gap-4 mb-2">
                       <div className="flex items-center gap-2">
-                        <Badge className="bg-blue-100 text-blue-700">
+                        <Badge className="bg-blue-500/15 text-blue-300">
                           <Clock className="mr-1 h-3 w-3" />
                           Scheduled
                         </Badge>
@@ -513,20 +513,20 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                         </Badge>
                       </div>
                       {email.scheduled_send_at && (
-                        <span className="text-sm text-gray-500">
+                        <span className="text-sm text-white/50">
                           Will send {format(new Date(email.scheduled_send_at), "EEE, MMM d 'at' h:mm a")}
                         </span>
                       )}
                     </div>
-                    <p className="font-medium text-gray-900 mb-1">{email.subject}</p>
-                    <p className="text-sm text-gray-600 line-clamp-2">
+                    <p className="font-medium text-white mb-1">{email.subject}</p>
+                    <p className="text-sm text-white/60 line-clamp-2">
                       {email.body_final || email.body_draft || "Content stored in Gmail draft only"}
                     </p>
                   </div>
                 ))}
 
                 {sentEmails.length === 0 && pendingEmails.length === 0 && (
-                  <p className="text-center text-gray-500 py-4">
+                  <p className="text-center text-white/50 py-4">
                     No emails in this sequence yet.
                   </p>
                 )}
@@ -534,14 +534,14 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             </Card>
 
             {/* Resume Button */}
-            <div className="flex flex-col gap-3 rounded-lg border bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-lg border bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">
                   {pendingEmails.length > 0
                     ? `${pendingEmails.length} follow-up${pendingEmails.length > 1 ? "s" : ""} ready to resume`
                     : "Resume this sequence"}
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-white/50">
                   {pendingEmails.length > 0
                     ? "Scheduled emails will continue sending automatically unless the contact replies."
                     : "The sequence was paused after sending emails."}
@@ -586,10 +586,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-white">
               Start Email Sequence
             </h1>
-            <p className="text-gray-500">
+            <p className="text-white/50">
               to {contact.first_name} {contact.last_name}
             </p>
           </div>
@@ -614,18 +614,18 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   <p className="font-medium">
                     {contact.first_name} {contact.last_name}
                   </p>
-                  <p className="text-sm text-gray-500">{contact.email}</p>
+                  <p className="text-sm text-white/50">{contact.email}</p>
                 </div>
               </div>
 
               <Separator />
 
               <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-gray-600">
+                <div className="flex items-center gap-2 text-white/60">
                   <Building2 className="h-4 w-4" />
                   <span>{contact.firm}</span>
                 </div>
-                <div className="flex items-center gap-2 text-gray-600">
+                <div className="flex items-center gap-2 text-white/60">
                   <Briefcase className="h-4 w-4" />
                   <span>
                     {contact.title}
@@ -633,7 +633,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   </span>
                 </div>
                 {contact.school && (
-                  <div className="flex items-center gap-2 text-gray-600">
+                  <div className="flex items-center gap-2 text-white/60">
                     <GraduationCap className="h-4 w-4" />
                     <span>{contact.school}</span>
                   </div>
@@ -688,9 +688,9 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
               <Separator />
 
-              <div className="text-sm text-gray-600 space-y-1">
+              <div className="text-sm text-white/60 space-y-1">
                 <p className="font-medium">How it works:</p>
-                <ul className="list-disc list-inside space-y-1 text-gray-500">
+                <ul className="list-disc list-inside space-y-1 text-white/50">
                   <li>Initial email sends immediately</li>
                   <li>Follow-ups send every {followUpDelay} business days (Mon–Fri only)</li>
                   <li>Sequence stops if they reply</li>
@@ -712,7 +712,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                       <Badge variant="secondary" className="mb-1">
                         {CONTEXT_FLAG_LABELS[flag.flag_type] || flag.flag_type}
                       </Badge>
-                      <p className="text-gray-600">{flag.flag_value}</p>
+                      <p className="text-white/60">{flag.flag_value}</p>
                     </div>
                   ))}
                 </div>
@@ -764,7 +764,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                       <>
                         {/* Reply indicator for follow-ups */}
                         {stepNumber > 0 && (
-                          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                          <div className="flex items-center gap-1.5 text-xs text-white/50">
                             <Reply className="h-3 w-3" />
                             <span>Reply to {stepNumber === 1 ? "Initial Email" : `Follow-up #${stepNumber - 1}`}</span>
                           </div>
@@ -774,7 +774,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                           <div className="flex items-center gap-2">
                             {stepNumber > 0 && (
                               <>
-                                <Badge variant="outline" className="text-gray-500">
+                                <Badge variant="outline" className="text-white/50">
                                   <Clock className="mr-1 h-3 w-3" />
                                   {format(
                                     calculateFollowUpDate(new Date(), followUpDelay * stepNumber, emails[stepNumber]?.sendHour ?? 9, emails[stepNumber]?.sendMinute ?? 0),
@@ -796,7 +796,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                                       <SelectItem
                                         key={opt.value}
                                         value={opt.value}
-                                        className={opt.dimmed ? "text-gray-400" : ""}
+                                        className={opt.dimmed ? "text-white/40" : ""}
                                       >
                                         {opt.label}
                                       </SelectItem>
@@ -833,7 +833,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                           <Label>Subject</Label>
                           {stepNumber > 0 ? (
                             <div className="flex">
-                              <span className="inline-flex items-center rounded-l-md border border-r-0 bg-gray-50 px-3 text-sm text-gray-500">
+                              <span className="inline-flex items-center rounded-l-md border border-r-0 bg-white/5 px-3 text-sm text-white/50">
                                 Re:
                               </span>
                               <Input
@@ -921,14 +921,14 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
           </Card>
 
           {/* Start Sequence Button */}
-          <div className="flex flex-col gap-3 rounded-lg border bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-medium">
                 {allApproved
                   ? "All emails approved and ready!"
                   : `Approve all ${maxFollowUps + 1} emails to start the sequence`}
               </p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-white/50">
                 Initial email will send immediately. Follow-ups will auto-send
                 every {followUpDelay} business days (Mon–Fri) unless they reply.
               </p>

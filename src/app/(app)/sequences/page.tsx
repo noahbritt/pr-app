@@ -221,7 +221,7 @@ export default function SequencesPage() {
             const totalSteps = sequence.max_follow_ups + 1;
 
             return (
-              <div key={sequence.id} className="rounded-lg border bg-white p-4">
+              <div key={sequence.id} className="rounded-lg border border-white/10 bg-[#12121A] p-4">
                 <div className="flex items-start justify-between">
                   <Link
                     href={`/contacts/${sequence.contact.id}`}
@@ -237,7 +237,7 @@ export default function SequencesPage() {
                         {sequence.contact.first_name}{" "}
                         {sequence.contact.last_name}
                       </p>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-white/50">
                         {sequence.contact.firm}
                       </p>
                     </div>
@@ -287,7 +287,7 @@ export default function SequencesPage() {
                             Mark Completed
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            className="text-red-600"
+                            className="text-red-400"
                             onClick={() =>
                               handleUpdateStatus(sequence.id, "cancelled")
                             }
@@ -307,7 +307,7 @@ export default function SequencesPage() {
                   </Badge>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <div className="h-2 flex-1 rounded-full bg-gray-200">
+                  <div className="h-2 flex-1 rounded-full bg-white/15">
                     <div
                       className="h-2 rounded-full bg-blue-500"
                       style={{
@@ -315,7 +315,7 @@ export default function SequencesPage() {
                       }}
                     />
                   </div>
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-white/50">
                     {sentEmails}/{totalSteps}
                   </span>
                 </div>
@@ -325,7 +325,7 @@ export default function SequencesPage() {
         </div>
 
         {/* Desktop table view */}
-        <div className="hidden rounded-lg border bg-white md:block">
+        <div className="hidden rounded-lg border border-white/10 bg-[#14141d] md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -368,7 +368,7 @@ export default function SequencesPage() {
                             {sequence.contact.first_name}{" "}
                             {sequence.contact.last_name}
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-white/50">
                             {sequence.contact.firm}
                           </p>
                         </div>
@@ -382,7 +382,7 @@ export default function SequencesPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-24 rounded-full bg-gray-200">
+                        <div className="h-2 w-24 rounded-full bg-white/15">
                           <div
                             className="h-2 rounded-full bg-blue-500"
                             style={{
@@ -390,27 +390,27 @@ export default function SequencesPage() {
                             }}
                           />
                         </div>
-                        <span className="text-sm text-gray-500">
+                        <span className="text-sm text-white/50">
                           {sentEmails}/{totalSteps}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
                       {lastEmail?.actual_sent_at ? (
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-white/60">
                           {format(
                             new Date(lastEmail.actual_sent_at),
                             "MMM d, yyyy"
                           )}
                         </span>
                       ) : (
-                        <span className="text-sm text-gray-400">—</span>
+                        <span className="text-sm text-white/40">—</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {sequence.status === "active" &&
                       sentEmails < totalSteps ? (
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-white/60">
                           {sequence.current_step === 0
                             ? "Initial email"
                             : `Follow-up #${sequence.current_step + 1}`}
@@ -420,7 +420,7 @@ export default function SequencesPage() {
                           Completed
                         </span>
                       ) : (
-                        <span className="text-sm text-gray-400">—</span>
+                        <span className="text-sm text-white/40">—</span>
                       )}
                     </TableCell>
                     <TableCell>
@@ -469,7 +469,7 @@ export default function SequencesPage() {
                                 Mark Completed
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="text-red-600"
+                                className="text-red-400"
                                 onClick={() =>
                                   handleUpdateStatus(sequence.id, "cancelled")
                                 }

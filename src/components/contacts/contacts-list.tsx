@@ -151,7 +151,7 @@ export function ContactsList() {
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem
-                    className="text-red-600"
+                    className="text-red-400"
                     onClick={() => handleDelete(contact.id)}
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
@@ -196,10 +196,10 @@ export function ContactsList() {
                       className="h-10 w-10"
                     />
                     <div>
-                      <p className="font-medium text-gray-900">
+                      <p className="font-medium text-white">
                         {contact.first_name} {contact.last_name}
                       </p>
-                      <p className="text-sm text-gray-500">{contact.email}</p>
+                      <p className="text-sm text-white/50">{contact.email}</p>
                     </div>
                   </Link>
                 </TableCell>
@@ -262,7 +262,7 @@ export function ContactsList() {
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem
-                        className="text-red-600"
+                        className="text-red-400"
                         onClick={() => handleDelete(contact.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />

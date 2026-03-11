@@ -96,7 +96,7 @@ export function StatusUpdateDialog({
                   <SelectItem key={option.value} value={option.value}>
                     <div className="flex flex-col">
                       <span>{option.label}</span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-white/50">
                         {option.description}
                       </span>
                     </div>

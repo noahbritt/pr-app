@@ -181,7 +181,7 @@ export function SettingsContent() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-gray-500">Loading settings...</p>
+        <p className="text-white/50">Loading settings...</p>
       </div>
     );
   }
@@ -190,8 +190,8 @@ export function SettingsContent() {
     <div className="max-w-3xl space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
-        <p className="text-sm text-gray-500">
+        <h1 className="text-2xl font-bold text-white">Settings</h1>
+        <p className="text-sm text-white/60">
           Manage your profile and preferences
         </p>
       </div>

@@ -121,7 +121,7 @@ export function ContextFlagsSection({
         </CardHeader>
         <CardContent>
           {flags.length === 0 ? (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-white/50">
               No context flags yet. Add flags to help personalize your outreach
               emails.
             </p>
@@ -136,12 +136,12 @@ export function ContextFlagsSection({
                     <Badge variant="secondary">
                       {CONTEXT_FLAG_LABELS[flag.flag_type]}
                     </Badge>
-                    <p className="text-sm text-gray-700">{flag.flag_value}</p>
+                    <p className="text-sm text-white/70">{flag.flag_value}</p>
                   </div>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-gray-400 hover:text-red-600"
+                    className="text-white/40 hover:text-red-400"
                     onClick={() => handleDeleteFlag(flag.id)}
                   >
                     <X className="h-4 w-4" />
@@ -186,7 +186,7 @@ export function ContextFlagsSection({
                 </SelectContent>
               </Select>
               {flagType && (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-white/50">
                   {flagTypeDescriptions[flagType]}
                 </p>
               )}

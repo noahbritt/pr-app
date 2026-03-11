@@ -47,15 +47,15 @@ const statusConfig: Record<string, {
   },
   approved: {
     label: "Scheduled",
-    color: "text-blue-600",
+    color: "text-blue-300",
     icon: Clock,
-    bgColor: "bg-blue-100",
+    bgColor: "bg-blue-500/15",
   },
   draft: {
     label: "Draft",
-    color: "text-gray-600",
+    color: "text-white/60",
     icon: Mail,
-    bgColor: "bg-gray-100",
+    bgColor: "bg-white/10",
   },
   reply_detected: {
     label: "Reply Received",
@@ -65,9 +65,9 @@ const statusConfig: Record<string, {
   },
   failed: {
     label: "Failed",
-    color: "text-red-600",
+    color: "text-red-300",
     icon: AlertCircle,
-    bgColor: "bg-red-100",
+    bgColor: "bg-red-500/15",
   },
   generating: {
     label: "Generating",
@@ -113,14 +113,14 @@ function EmailCard({ email }: { email: Email }) {
       {/* Timeline dot */}
       <div
         className={cn(
-          "absolute left-0 top-2 h-4 w-4 rounded-full border-2 border-white shadow",
+          "absolute left-0 top-2 h-4 w-4 rounded-full border-2 border-[#0A0A0F]",
           config.bgColor
         )}
       >
         <Icon className={cn("h-2.5 w-2.5 absolute top-0.5 left-0.5", config.color)} />
       </div>
 
-      <div className="rounded-lg border bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-white/10 bg-[#12121A] p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -132,10 +132,10 @@ function EmailCard({ email }: { email: Email }) {
                 {config.label}
               </Badge>
             </div>
-            <p className="mt-2 font-medium text-gray-900 truncate">
+            <p className="mt-2 font-medium text-white">
               {email.subject}
             </p>
-            <p className="text-sm text-gray-500 mt-1">{getTimeLabel()}</p>
+            <p className="text-sm text-white/50 mt-1">{getTimeLabel()}</p>
           </div>
           <Button
             variant="ghost"
@@ -153,8 +153,8 @@ function EmailCard({ email }: { email: Email }) {
 
         {isExpanded && (
           <div className="mt-4 pt-4 border-t">
-            <p className="text-sm text-gray-500 mb-2">Message:</p>
-            <div className="bg-gray-50 rounded-md p-3 text-sm text-gray-700 whitespace-pre-wrap font-mono">
+            <p className="text-sm text-white/50 mb-2">Message:</p>
+            <div className="bg-white/5 rounded-md p-3 text-sm text-white/70 whitespace-pre-wrap font-mono">
               {bodyPreview}
             </div>
           </div>
@@ -176,9 +176,9 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
         </CardHeader>
         <CardContent>
           <div className="text-center py-6">
-            <Mail className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500">No emails yet</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <Mail className="h-12 w-12 text-white/30 mx-auto mb-3" />
+            <p className="text-white/50">No emails yet</p>
+            <p className="text-sm text-white/40 mt-1">
               Start a sequence to begin reaching out to {contactFirstName}
             </p>
           </div>
@@ -234,7 +234,7 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
         {/* Timeline */}
         <div className="relative">
           {/* Timeline line */}
-          <div className="absolute left-2 top-2 bottom-2 w-px bg-gray-200" />
+          <div className="absolute left-2 top-2 bottom-2 w-px bg-white/15" />
 
           {/* Email cards */}
           <div className="space-y-4">
@@ -248,8 +248,8 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
         </div>
 
         {scheduledCount > 0 && (
-          <div className="mt-6 p-3 bg-blue-50 rounded-lg border border-blue-100">
-            <p className="text-sm text-blue-700">
+          <div className="mt-6 p-3 bg-blue-500/10 rounded-lg border border-blue-400/25">
+            <p className="text-sm text-blue-300">
               <Clock className="inline h-4 w-4 mr-1 -mt-0.5" />
               {scheduledCount} follow-up{scheduledCount > 1 ? "s" : ""} will send automatically unless {contactFirstName} replies.
             </p>
