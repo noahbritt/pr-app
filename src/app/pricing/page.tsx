@@ -38,6 +38,10 @@ const FAQ = [
     q: "I\u2019m at a non-target school. Will this help me?",
     a: "Especially. Students at non-target schools often need to send 2-3x more networking emails than students at target schools. CoffeePing makes that manageable — and makes every email count by personalizing it beyond \u2018I go to [school].\u2019",
   },
+  {
+    q: "I already use other tools to find contacts. Do I need to switch?",
+    a: "No \u2014 and you shouldn\u2019t. CoffeePing isn\u2019t a contact database. It\u2019s what you use after you\u2019ve found your contacts. Grab names and emails from wherever you source them \u2014 alumni databases, LinkedIn, networking tools, your own research \u2014 and add them to CoffeePing. We handle the outreach, follow-ups, and pipeline tracking. Think of it as the second half of your networking workflow.",
+  },
 ];
 
 export default function PricingPage() {
@@ -57,6 +61,56 @@ export default function PricingPage() {
           <p className="mt-6 text-lg text-white/60">
             No credits, no per-email fees, no usage caps. Just one flat price
             for everything you need to land coffee chats all recruiting season.
+          </p>
+        </div>
+      </section>
+
+      {/* Outcome Math */}
+      <section className="px-6 pb-16 md:pb-20">
+        <div className="mx-auto max-w-4xl">
+          <h3 className="mb-8 text-center text-xl font-semibold tracking-tight text-white/90">
+            What $49 actually gets you
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-center">
+              <p className="text-2xl font-bold text-blue-400 sm:text-3xl">
+                50 &rarr; 8-12
+              </p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wider text-white/40">
+                contacts &rarr; coffee chats
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-white/50">
+                Average conversion with personalized outreach and consistent
+                follow-up
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-center">
+              <p className="text-2xl font-bold text-blue-400 sm:text-3xl">
+                3 hrs saved
+              </p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wider text-white/40">
+                per week
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-white/50">
+                vs. manually writing and tracking every email in a spreadsheet
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-center">
+              <p className="text-2xl font-bold text-blue-400 sm:text-3xl">
+                $49 total
+              </p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wider text-white/40">
+                one flat payment
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-white/50">
+                For the entire recruiting cycle. No monthly fees, no credits, no
+                surprises.
+              </p>
+            </div>
+          </div>
+          <p className="mt-4 text-center text-xs text-white/30">
+            Based on typical response rates for personalized outreach with
+            follow-ups.
           </p>
         </div>
       </section>

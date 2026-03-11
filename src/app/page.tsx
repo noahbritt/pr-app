@@ -14,13 +14,13 @@ import type { Metadata } from "next";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
 
 export const metadata: Metadata = {
-  title: "CoffeePing — Land More Coffee Chats with AI-Powered Networking",
+  title: "CoffeePing — Turn Contacts Into Coffee Chats | AI Networking CRM for IB Recruiting",
   description:
-    "The networking CRM for students breaking into investment banking and consulting. AI-generated emails, automated follow-ups, and pipeline tracking. No credits, no limits.",
+    "You have the contacts. CoffeePing writes personalized emails, sends from your Gmail, follows up automatically, and tracks your pipeline. The networking CRM built for IB and consulting recruiting.",
   openGraph: {
-    title: "CoffeePing — Land More Coffee Chats with AI-Powered Networking",
+    title: "CoffeePing — Turn Contacts Into Coffee Chats | AI Networking CRM for IB Recruiting",
     description:
-      "The networking CRM for students breaking into investment banking and consulting. AI-generated emails, automated follow-ups, and pipeline tracking. No credits, no limits.",
+      "You have the contacts. CoffeePing writes personalized emails, sends from your Gmail, follows up automatically, and tracks your pipeline. The networking CRM built for IB and consulting recruiting.",
     type: "website",
   },
 };
@@ -139,15 +139,16 @@ export default async function Home() {
           </h2>
           <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/60">
             <p>
-              Every guide says the same thing: network early, network often, send
-              cold emails to bankers. But nobody tells you how to actually manage
-              it.
+              You already know what to do: find 50-100 bankers, send
+              personalized emails, follow up consistently, track everything.
+              Every guide says the same thing.
             </p>
             <p>
-              So you draft one email, agonize over it for 45 minutes, send it,
-              forget to follow up, lose track of who you&apos;ve contacted, and
-              eventually give up — telling yourself you&apos;ll start again next
-              week.
+              The problem is execution. You find the contacts, draft one email,
+              agonize over it for 45 minutes, send it, forget to follow up, and
+              lose track of who you&apos;ve already emailed. By week two your
+              spreadsheet is a mess and you&apos;ve ghosted three people who
+              actually replied.
             </p>
             <p>
               Meanwhile, the kid down the hall has coffee chats booked at
@@ -166,7 +167,7 @@ export default async function Home() {
               How It Works
             </p>
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-              Your entire networking workflow. One tool.
+              You&apos;ve got the names. Now get the meetings.
             </h2>
           </div>
           <div className="grid gap-6 md:grid-cols-2">
@@ -202,16 +203,21 @@ export default async function Home() {
           </h2>
           <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/60">
             <p>
-              Most networking tools are built by software engineers who&apos;ve
-              never received a cold email from a college student. CoffeePing was
-              designed by people who get 10 of them a day — and know exactly what
-              makes them want to respond (and what makes them hit delete).
+              Most networking tools are built to help you find people to email.
+              Finding people is the easy part. Getting them to actually respond
+              is the hard part — and that&apos;s what CoffeePing is built for.
             </p>
             <p>
-              Every email template, every follow-up sequence, every AI prompt in
-              CoffeePing is informed by what actually works in banking and
-              consulting networking. Not what some LinkedIn influencer says
-              works. What actually works.
+              CoffeePing was designed by people who sit on the receiving end of
+              these emails. We get 10 a day. We know which ones we open, which
+              ones we respond to, which ones get our intern an interview, and
+              which ones get deleted before the second sentence.
+            </p>
+            <p>
+              Every AI prompt, every follow-up cadence, every piece of advice
+              baked into CoffeePing comes from that perspective. Not from a cold
+              email marketing playbook. From the actual inbox of the people
+              you&apos;re trying to reach.
             </p>
           </div>
         </div>
