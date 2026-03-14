@@ -83,8 +83,9 @@ export const sendScheduledFollowUps = inngest.createFunction(
         }
 
         // Weekend guard: reschedule to Monday instead of sending on weekends
+        // Skip for test mode (follow_up_delay_days === 0) so test sequences send immediately
         const now = new Date();
-        if (isWeekend(now)) {
+        if (isWeekend(now) && email.sequence.follow_up_delay_days !== 0) {
           const hour = new Date(email.scheduled_send_at).getHours();
           const minute = new Date(email.scheduled_send_at).getMinutes();
           let mondayDate = nextMonday(now);
