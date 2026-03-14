@@ -1,9 +1,9 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/lib/inngest/client";
-import { sendScheduledFollowUps, checkReplies } from "@/lib/inngest/functions";
+import { sendScheduledFollowUps, checkReplies, cleanupExpiredData } from "@/lib/inngest/functions";
 
 // Create the Inngest serve handler
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendScheduledFollowUps, checkReplies],
+  functions: [sendScheduledFollowUps, checkReplies, cleanupExpiredData],
 });

@@ -20,55 +20,7 @@ import {
 } from "@/constants/statuses";
 import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
-
-interface DashboardData {
-  stats: {
-    total_contacts: number;
-    not_contacted: number;
-    emailed: number;
-    follow_up_sent: number;
-    replied: number;
-    meeting_scheduled: number;
-    passed: number;
-    emails_sent_this_week: number;
-    response_rate: number;
-  };
-  contactsByStatus: Record<
-    string,
-    Array<{
-      id: string;
-      first_name: string;
-      last_name: string;
-      email: string;
-      firm: string;
-      title: string;
-    }>
-  >;
-  pendingDrafts: Array<{
-    id: string;
-    subject: string;
-    created_at: string;
-    step_number: number;
-    contact: {
-      id: string;
-      first_name: string;
-      last_name: string;
-      email: string;
-      firm: string;
-    };
-  }>;
-  activeSequences: Array<{
-    id: string;
-    current_step: number;
-    max_follow_ups: number;
-    contact: {
-      id: string;
-      first_name: string;
-      last_name: string;
-      firm: string;
-    };
-  }>;
-}
+import type { DashboardData } from "@/types/database";
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);

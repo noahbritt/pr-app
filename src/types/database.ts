@@ -256,3 +256,99 @@ export interface NeedsAttentionItem {
   type: 'draft_pending' | 'follow_up_ready';
   email: EmailWithContact;
 }
+
+// Dashboard API response
+export interface DashboardData {
+  stats: {
+    total_contacts: number;
+    not_contacted: number;
+    emailed: number;
+    follow_up_sent: number;
+    replied: number;
+    meeting_scheduled: number;
+    passed: number;
+    emails_sent_this_week: number;
+    response_rate: number;
+  };
+  contactsByStatus: Record<
+    string,
+    Array<{
+      id: string;
+      first_name: string;
+      last_name: string;
+      email: string;
+      firm: string;
+      title: string;
+    }>
+  >;
+  pendingDrafts: Array<{
+    id: string;
+    subject: string;
+    created_at: string;
+    step_number: number;
+    contact: {
+      id: string;
+      first_name: string;
+      last_name: string;
+      email: string;
+      firm: string;
+    };
+  }>;
+  activeSequences: Array<{
+    id: string;
+    current_step: number;
+    max_follow_ups: number;
+    contact: {
+      id: string;
+      first_name: string;
+      last_name: string;
+      firm: string;
+    };
+  }>;
+}
+
+// Sequence list page response
+export interface SequenceListItem {
+  id: string;
+  status: string;
+  current_step: number;
+  max_follow_ups: number;
+  follow_up_delay_days: number;
+  created_at: string;
+  updated_at: string;
+  contact: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    firm: string;
+    title: string;
+    status: string;
+  };
+  emails: {
+    id: string;
+    step_number: number;
+    status: string;
+    subject: string;
+    scheduled_send_at: string | null;
+    actual_sent_at: string | null;
+  }[];
+}
+
+// Sequence composer types
+export interface EmailDraft {
+  subject: string;
+  body: string;
+  approved: boolean;
+  sendHour: number;
+  sendMinute: number;
+}
+
+export interface ExistingSequence {
+  id: string;
+  status: string;
+  current_step: number;
+  max_follow_ups: number;
+  follow_up_delay_days: number;
+  emails: Email[];
+}
