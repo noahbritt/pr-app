@@ -154,11 +154,11 @@ function EmailCard({ email }: { email: Email }) {
           </Button>
         </div>
 
-        {isExpanded && (
+        {isExpanded && body && body.trim().length > 0 && (
           <div className="mt-4 pt-4 border-t">
             <p className="text-sm text-white/50 mb-2">Message:</p>
             <div className="bg-white/5 rounded-md p-3 text-sm text-white/70 whitespace-pre-wrap font-mono">
-              {bodyPreview}
+              {body}
             </div>
           </div>
         )}
