@@ -1,0 +1,80 @@
+# CoffeePing Architecture TODOs
+
+Generated from architecture review on 2026-03-13.
+
+## Completed (2026-03-13)
+
+- **Bug fix**: `hour || 9` → `hour ?? 9` in `inngest/functions.ts` (prevented midnight scheduling)
+- **Cleanup cron**: Wired existing `cleanup_old_audit_logs()` Postgres function to Inngest daily cron (rate_limits + audit logs)
+- **Type consolidation**: Moved `DashboardData`, `SequenceWithRelations` (now `SequenceListItem`), `EmailDraft`, `ExistingSequence` from inline page definitions into `types/database.ts`
+- **DB indexes**: Already existed — `idx_sequences_user_status`, `idx_emails_user_status_scheduled_send_at`, `idx_email_audit_log_*`
+
+## Backend
+
+### TODO 1: Create `withAuth()` wrapper
+**What:** Higher-order function wrapping auth boilerplate for all 25+ API routes.
+**Why:** Every route repeats `auth() → getOrCreateUser() → null checks`. If auth logic changes (org permissions, subscription tier), you'd update 25+ files.
+**Pros:** One place to add org permissions, subscription checks, logging. Eliminates biggest DRY violation.
+**Cons:** Touches every route file (mechanical but large diff).
+**Where to start:** Create `src/lib/api/with-auth.ts`. Pattern: `export const GET = withAuth(async (req, user) => { ... })`.
+**Depends on:** Nothing.
+
+### TODO 2: Extract `checkPreSendRequirements()` helper
+**What:** Single function that runs rate limit (burst/hourly/daily) + email safety (duplicate detection) checks before any send.
+**Why:** Same logic is copy-pasted in `/api/sequences/start`, `/api/emails/send`, and `inngest/functions.ts`. Adding a new check (subscription limits, domain blocklist) requires remembering all 3 locations.
+**Pros:** One edit covers all send paths. Bug-factory prevention.
+**Cons:** Minimal — straightforward extraction.
+**Where to start:** Create `src/lib/security/pre-send-check.ts`. Returns `{ allowed: true } | { allowed: false, error: string, status: number }`.
+**Depends on:** Nothing.
+
+### TODO 3: Create thin data access helpers in `lib/data/`
+**What:** Functions like `getContactsByUser()`, `getSequenceWithEmails()` that wrap Supabase queries and enforce `user_id` scoping.
+**Why:** 25+ routes construct raw Supabase queries; contact ownership check (`.eq('user_id', user.id)`) is manually added each time. Miss one and it's a data leak.
+**Pros:** Ownership enforced once, schema changes touch fewer files.
+**Cons:** Medium effort — identify and extract ~10 most common query patterns.
+**Where to start:** Create `src/lib/data/contacts.ts`, `src/lib/data/sequences.ts`, `src/lib/data/emails.ts`. Start with the most-duplicated queries.
+**Depends on:** Nothing (can be done incrementally, one entity at a time).
+
+### TODO 6: Add `token_version` column for migration tracking
+**What:** Add `token_version` column to users table. Set to 2 after successful KMS re-encryption. Skip re-encryption check for migrated users.
+**Why:** `getGmailClient()` currently re-checks encryption format on every call. Failures are silently logged with no way to track which users are stuck on old format.
+**Pros:** Can query for unmigrated users, skip unnecessary work, alert on failures.
+**Cons:** 1 migration + small code change in `gmail/client.ts`.
+**Where to start:** Supabase migration adding `token_version INT DEFAULT 1` to users. Then update `getGmailClient()` to check version before attempting re-encryption.
+**Depends on:** Nothing.
+
+## Frontend
+
+### TODO 4: Add TanStack Query for data fetching
+**What:** Install `@tanstack/react-query`, create typed hooks (`useContacts`, `useDashboard`, `useSequences`), replace manual `useState/fetch/useEffect` patterns in 8+ components.
+**Why:** Every client component has its own fetch boilerplate with no caching, deduplication, or request cancellation.
+**Pros:** Components drop from ~80 lines to ~20. Automatic cache invalidation, request dedup, AbortController.
+**Cons:** New dependency, migration touches 8+ files.
+**Where to start:** `npm install @tanstack/react-query`. Add `QueryClientProvider` to root layout. Create `src/hooks/use-contacts.ts` as first hook, migrate contacts-list.tsx.
+**Depends on:** Nothing.
+
+### TODO 7: Split `sequence-composer.tsx` (960 lines)
+**What:** Break into `SequenceComposerNew` (~350 lines), `SequenceComposerResume` (~300 lines), and shared `SequenceEmailForm` (~300 lines).
+**Why:** Two fundamentally different workflows (new sequence vs. resume paused) share one component with complex branching on `existingSequence`. 10+ useState variables.
+**Pros:** Each file is self-contained, easier to test, easier to modify one flow without affecting the other.
+**Cons:** Medium effort refactor, need to identify shared vs. divergent state.
+**Where to start:** Identify which state variables are shared vs. flow-specific. Extract the email tab UI into `SequenceEmailForm` first, then split the parent.
+**Depends on:** Nothing.
+
+### TODO 10: Extract `useGmailConnect()` hook
+**What:** Shared hook for Gmail OAuth redirect, error message mapping, and callback param parsing.
+**Why:** Identical logic in `onboarding-wizard.tsx` and `settings-content.tsx` — same error message constants, redirect construction, and callback detection.
+**Pros:** One place to update OAuth flow, error messages stay in sync.
+**Cons:** Minimal — straightforward extraction.
+**Where to start:** Create `src/hooks/use-gmail-connect.ts`. Move error message map + redirect logic from either component.
+**Depends on:** Nothing.
+
+## Testing
+
+### TODO 11: Set up Vitest + security-first test suite
+**What:** Install Vitest, create test files for `scheduling.ts`, `email-safety.ts`, `oauth-state.ts`, `token-encryption.ts`, `rate-limiter.ts`.
+**Why:** Zero tests exist in the entire project. Security/scheduling code is pure functions that are easy to test and dangerous to leave untested.
+**Pros:** Catches bugs like `hour||9`, validates encryption roundtrips, ensures rate limiting works correctly.
+**Cons:** Medium effort for initial setup + ~5 test files.
+**Where to start:** `npm install -D vitest`. Create `vitest.config.ts`. Start with `scheduling.test.ts` (pure functions, no mocking needed).
+**Depends on:** Nothing.

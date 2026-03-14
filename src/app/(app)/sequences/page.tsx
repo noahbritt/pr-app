@@ -39,37 +39,11 @@ import {
 import { SEQUENCE_STATUS_COLORS } from "@/constants/statuses";
 import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
-
-interface SequenceWithRelations {
-  id: string;
-  status: string;
-  current_step: number;
-  max_follow_ups: number;
-  follow_up_delay_days: number;
-  created_at: string;
-  updated_at: string;
-  contact: {
-    id: string;
-    first_name: string;
-    last_name: string;
-    email: string;
-    firm: string;
-    title: string;
-    status: string;
-  };
-  emails: {
-    id: string;
-    step_number: number;
-    status: string;
-    subject: string;
-    scheduled_send_at: string | null;
-    actual_sent_at: string | null;
-  }[];
-}
+import type { SequenceListItem } from "@/types/database";
 
 export default function SequencesPage() {
   const newSequenceHref = "/contacts?new=1";
-  const [sequences, setSequences] = useState<SequenceWithRelations[]>([]);
+  const [sequences, setSequences] = useState<SequenceListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
 

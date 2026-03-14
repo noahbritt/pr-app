@@ -36,30 +36,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ContactWithSequence, ContextFlag, Email } from "@/types/database";
+import type { ContactWithSequence, ContextFlag, Email, EmailDraft, ExistingSequence } from "@/types/database";
 import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
 import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
 
 interface SequenceComposerProps {
   contactId: string;
-}
-
-interface EmailDraft {
-  subject: string;
-  body: string;
-  approved: boolean;
-  sendHour: number;
-  sendMinute: number;
-}
-
-interface ExistingSequence {
-  id: string;
-  status: string;
-  current_step: number;
-  max_follow_ups: number;
-  follow_up_delay_days: number;
-  emails: Email[];
 }
 
 export function SequenceComposer({ contactId }: SequenceComposerProps) {

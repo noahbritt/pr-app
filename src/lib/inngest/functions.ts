@@ -87,8 +87,8 @@ export const sendScheduledFollowUps = inngest.createFunction(
           const hour = new Date(email.scheduled_send_at).getHours();
           const minute = new Date(email.scheduled_send_at).getMinutes();
           let mondayDate = nextMonday(now);
-          mondayDate = setHours(mondayDate, hour || 9);
-          mondayDate = setMinutes(mondayDate, minute || 0);
+          mondayDate = setHours(mondayDate, hour ?? 9);
+          mondayDate = setMinutes(mondayDate, minute ?? 0);
           mondayDate.setSeconds(0, 0);
 
           await supabaseAdmin
@@ -385,6 +385,24 @@ export const sendScheduledFollowUps = inngest.createFunction(
     }
 
     return { processed: emailsToSend.length, sent, skipped };
+  }
+);
+
+// Clean up expired rate limits and old audit logs
+export const cleanupExpiredData = inngest.createFunction(
+  { id: "cleanup-expired-data", name: "Cleanup Expired Data" },
+  { cron: "0 3 * * *" }, // Daily at 3 AM UTC
+  async ({ step }) => {
+    await step.run("cleanup-old-data", async () => {
+      // Uses existing Postgres function that deletes:
+      // - rate_limits older than 1 day
+      // - email_audit_log older than 90 days
+      const { error } = await supabaseAdmin.rpc("cleanup_old_audit_logs");
+      if (error) {
+        console.error("Failed to cleanup expired data:", error);
+        throw error;
+      }
+    });
   }
 );
 
