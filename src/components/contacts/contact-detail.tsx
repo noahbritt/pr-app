@@ -294,6 +294,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
             emails={contact.sequences?.flatMap((s) => s.emails) || []}
             contactFirstName={contact.first_name}
             contactId={contact.id}
+            sequencePaused={contact.sequences?.some((s) => s.status === "paused") || false}
           />
 
           {/* Interactions/Meetings */}

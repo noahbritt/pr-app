@@ -36,6 +36,7 @@ interface EmailTimelineProps {
   emails: Email[];
   contactFirstName: string;
   contactId: string;
+  sequencePaused?: boolean;
 }
 
 const statusConfig: Record<string, {
@@ -80,15 +81,22 @@ const statusConfig: Record<string, {
     icon: Clock,
     bgColor: "bg-sky-500/15",
   },
+  paused: {
+    label: "Paused",
+    color: "text-yellow-300",
+    icon: Clock,
+    bgColor: "bg-yellow-500/15",
+  },
 };
 
-function EmailCard({ email, contactId }: { email: Email; contactId: string }) {
+function EmailCard({ email, contactId, sequencePaused }: { email: Email; contactId: string; sequencePaused?: boolean }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isPausing, setIsPausing] = useState(false);
   const router = useRouter();
-  const config = statusConfig[email.status] || statusConfig.draft;
-  const Icon = config.icon;
   const isEditable = email.status === "approved";
+  const displayStatus = isEditable && sequencePaused ? "paused" : email.status;
+  const config = statusConfig[displayStatus] || statusConfig.draft;
+  const Icon = config.icon;
 
   const getStepLabel = (step: number) => {
     if (step === 0) return "Initial Email";
@@ -98,6 +106,9 @@ function EmailCard({ email, contactId }: { email: Email; contactId: string }) {
   const getTimeLabel = () => {
     if (email.status === "reply_detected") {
       return "Reply received — sequence stopped, email not sent";
+    }
+    if (displayStatus === "paused") {
+      return "Paused — resume sequence to send";
     }
     if (email.actual_sent_at) {
       const date = new Date(email.actual_sent_at);
@@ -163,7 +174,7 @@ function EmailCard({ email, contactId }: { email: Email; contactId: string }) {
                       body: JSON.stringify({ status: "paused" }),
                     });
                     if (!response.ok) throw new Error("Failed to pause sequence");
-                    router.push(`/compose?contact=${contactId}`);
+                    router.push(`/compose/${contactId}`);
                   } catch {
                     toast.error("Failed to pause sequence for editing");
                     setIsPausing(false);
@@ -202,14 +213,14 @@ function EmailCard({ email, contactId }: { email: Email; contactId: string }) {
   );
 }
 
-export function EmailTimeline({ emails, contactFirstName, contactId }: EmailTimelineProps) {
+export function EmailTimeline({ emails, contactFirstName, contactId, sequencePaused }: EmailTimelineProps) {
   if (!emails || emails.length === 0) {
     return (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-5 w-5" />
-            Email History
+            Emails
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -237,7 +248,7 @@ export function EmailTimeline({ emails, contactFirstName, contactId }: EmailTime
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-5 w-5" />
-            Email History
+            Emails
           </CardTitle>
           <div className="flex items-center gap-2 text-sm">
             {sentCount > 0 && (
@@ -266,12 +277,13 @@ export function EmailTimeline({ emails, contactFirstName, contactId }: EmailTime
                 key={email.id}
                 email={email}
                 contactId={contactId}
+                sequencePaused={sequencePaused}
               />
             ))}
           </div>
         </div>
 
-        {scheduledCount > 0 && (
+        {scheduledCount > 0 && !sequencePaused && (
           <div className="mt-6 p-3 bg-blue-500/10 rounded-lg border border-blue-400/25">
             <p className="text-sm text-blue-300">
               <Clock className="inline h-4 w-4 mr-1 -mt-0.5" />
