@@ -7,8 +7,30 @@ const ENV_V1_PREFIX = "env:v1:";
 const GCP_KMS_V1_PREFIX = "gcp-kms:v1:";
 const GOOGLE_KMS_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 
+export type TokenCipherProvider = "plaintext" | "env" | "gcp-kms" | "unknown";
+
 function isLegacyPlaintext(value: string): boolean {
   return !value.includes(":");
+}
+
+export function getTokenCipherProvider(value: string | null | undefined): TokenCipherProvider {
+  if (!value) {
+    return "unknown";
+  }
+
+  if (isLegacyPlaintext(value)) {
+    return "plaintext";
+  }
+
+  if (value.startsWith(GCP_KMS_V1_PREFIX)) {
+    return "gcp-kms";
+  }
+
+  if (value.startsWith(ENV_V1_PREFIX) || value.startsWith(LEGACY_ENV_PREFIX)) {
+    return "env";
+  }
+
+  return "unknown";
 }
 
 function getEncryptionKey(): Buffer {
@@ -170,9 +192,11 @@ export function tokenNeedsReEncryption(value: string | null | undefined): boolea
   }
 
   const provider = getTokenEncryptionProvider();
-  if (provider !== "gcp-kms") {
-    return false;
+  const currentCipherProvider = getTokenCipherProvider(value);
+
+  if (provider === "gcp-kms") {
+    return currentCipherProvider !== "gcp-kms";
   }
 
-  return !value.startsWith(GCP_KMS_V1_PREFIX);
+  return currentCipherProvider === "plaintext";
 }

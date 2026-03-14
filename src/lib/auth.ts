@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "./supabase/server";
 import { encryptToken, CURRENT_KEY_VERSION } from "@/lib/security/encryption";
+import { getTokenEncryptionProvider } from "@/lib/env";
 import type { User } from "@/types/database";
 
 async function getDeletedUserTombstone(clerkId: string) {
@@ -92,9 +93,13 @@ export async function updateUserGoogleTokens(
     google_access_token: string;
     google_refresh_token?: string;
     encryption_key_version: number;
+    token_encryption_provider: "env" | "gcp-kms";
+    token_last_reencrypted_at: string;
   } = {
     google_access_token: await encryptToken(accessToken),
     encryption_key_version: CURRENT_KEY_VERSION,
+    token_encryption_provider: getTokenEncryptionProvider(),
+    token_last_reencrypted_at: new Date().toISOString(),
   };
 
   if (refreshToken) {

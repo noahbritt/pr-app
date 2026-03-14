@@ -3,19 +3,43 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { google } from "googleapis";
 import { createClient } from "@supabase/supabase-js";
 
-const ENC_PREFIX = "enc:";
+const LEGACY_ENV_PREFIX = "enc:";
+const ENV_V1_PREFIX = "env:v1:";
+const GCP_KMS_V1_PREFIX = "gcp-kms:v1:";
+const GOOGLE_KMS_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
+const CURRENT_KEY_VERSION = 2;
 
 function parseArgs(argv) {
-  return {
-    apply: argv.includes("--apply"),
-    help: argv.includes("--help") || argv.includes("-h"),
+  const args = {
+    apply: false,
+    help: false,
+    limit: undefined,
+    userId: undefined,
   };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--apply") {
+      args.apply = true;
+    } else if (arg === "--help" || arg === "-h") {
+      args.help = true;
+    } else if (arg === "--limit") {
+      args.limit = Number(argv[i + 1]);
+      i++;
+    } else if (arg === "--user-id") {
+      args.userId = argv[i + 1];
+      i++;
+    }
+  }
+
+  return args;
 }
 
-function loadDotEnvIfPresent() {
-  const envPath = path.join(process.cwd(), ".env.local");
+function loadDotEnvIfPresent(filename) {
+  const envPath = path.join(process.cwd(), filename);
   if (!fs.existsSync(envPath)) return;
 
   const raw = fs.readFileSync(envPath, "utf8");
@@ -38,12 +62,30 @@ function loadDotEnvIfPresent() {
   }
 }
 
+function loadEnvironment() {
+  loadDotEnvIfPresent(".env.local");
+  loadDotEnvIfPresent(".env");
+}
+
 function getRequiredEnv(name) {
   const value = process.env[name];
-  if (!value) {
+  if (!value || value.trim() === "") {
     throw new Error(`Missing required environment variable: ${name}`);
   }
-  return value;
+  return value.trim();
+}
+
+function getTargetProvider() {
+  const configured = process.env.TOKEN_ENCRYPTION_PROVIDER?.trim();
+  if (configured === "gcp-kms" || configured === "env") {
+    return configured;
+  }
+
+  if (process.env.GOOGLE_KMS_KEY_NAME?.trim()) {
+    return "gcp-kms";
+  }
+
+  return "env";
 }
 
 function getEncryptionKey() {
@@ -51,38 +93,197 @@ function getEncryptionKey() {
   return crypto.createHash("sha256").update(secret).digest();
 }
 
-function isEncrypted(value) {
-  return typeof value === "string" && value.startsWith(ENC_PREFIX);
+function parseGoogleKmsCredentials() {
+  const base64Json = process.env.GOOGLE_KMS_CREDENTIALS_JSON_BASE64?.trim();
+  if (base64Json) {
+    return JSON.parse(Buffer.from(base64Json, "base64").toString("utf8"));
+  }
+
+  const rawJson = process.env.GOOGLE_KMS_CREDENTIALS_JSON?.trim();
+  if (!rawJson) {
+    return undefined;
+  }
+
+  return JSON.parse(rawJson);
 }
 
-function encryptToken(plaintext, key) {
+let kmsClient;
+function getCloudKmsClient() {
+  if (kmsClient) {
+    return kmsClient;
+  }
+
+  const auth = new google.auth.GoogleAuth({
+    scopes: [GOOGLE_KMS_SCOPE],
+    credentials: parseGoogleKmsCredentials(),
+  });
+
+  kmsClient = google.cloudkms({
+    version: "v1",
+    auth,
+  });
+
+  return kmsClient;
+}
+
+function getKmsKeyName() {
+  return getRequiredEnv("GOOGLE_KMS_KEY_NAME");
+}
+
+function getTokenCipherProvider(value) {
+  if (!value) return "none";
+  if (!value.includes(":")) return "plaintext";
+  if (value.startsWith(GCP_KMS_V1_PREFIX)) return "gcp-kms";
+  if (value.startsWith(ENV_V1_PREFIX) || value.startsWith(LEGACY_ENV_PREFIX)) return "env";
+  return "unknown";
+}
+
+function decryptWithEnvironmentKey(value) {
+  if (!value.includes(":")) {
+    return value;
+  }
+
+  const key = getEncryptionKey();
+  const encoded = value.startsWith(ENV_V1_PREFIX)
+    ? value.slice(ENV_V1_PREFIX.length)
+    : value.slice(LEGACY_ENV_PREFIX.length);
+  const combined = Buffer.from(encoded, "base64");
+
+  const iv = combined.subarray(0, 12);
+  const authTag = combined.subarray(12, 28);
+  const ciphertext = combined.subarray(28);
+
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(authTag);
+
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+}
+
+function encryptWithEnvironmentKey(plaintext) {
+  const key = getEncryptionKey();
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
-  const ciphertext = Buffer.concat([
-    cipher.update(plaintext, "utf8"),
-    cipher.final(),
-  ]);
-  const tag = cipher.getAuthTag();
-  return `${ENC_PREFIX}${Buffer.concat([iv, tag, ciphertext]).toString("base64")}`;
+  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return `${ENV_V1_PREFIX}${Buffer.concat([iv, authTag, ciphertext]).toString("base64")}`;
+}
+
+async function decryptWithGoogleKms(value) {
+  const kms = getCloudKmsClient();
+  const response = await kms.projects.locations.keyRings.cryptoKeys.decrypt({
+    name: getKmsKeyName(),
+    requestBody: {
+      ciphertext: value.slice(GCP_KMS_V1_PREFIX.length),
+    },
+  });
+
+  if (!response.data.plaintext) {
+    throw new Error("Google Cloud KMS decrypt returned no plaintext");
+  }
+
+  return Buffer.from(response.data.plaintext, "base64").toString("utf8");
+}
+
+async function encryptWithGoogleKms(plaintext) {
+  const kms = getCloudKmsClient();
+  const response = await kms.projects.locations.keyRings.cryptoKeys.encrypt({
+    name: getKmsKeyName(),
+    requestBody: {
+      plaintext: Buffer.from(plaintext, "utf8").toString("base64"),
+    },
+  });
+
+  if (!response.data.ciphertext) {
+    throw new Error("Google Cloud KMS encrypt returned no ciphertext");
+  }
+
+  return `${GCP_KMS_V1_PREFIX}${response.data.ciphertext}`;
+}
+
+async function decryptToken(value) {
+  const provider = getTokenCipherProvider(value);
+
+  if (provider === "plaintext") {
+    return value;
+  }
+  if (provider === "env") {
+    return decryptWithEnvironmentKey(value);
+  }
+  if (provider === "gcp-kms") {
+    return decryptWithGoogleKms(value);
+  }
+
+  throw new Error("Unsupported token encryption format");
+}
+
+async function encryptTokenForTarget(plaintext, provider) {
+  if (provider === "gcp-kms") {
+    return encryptWithGoogleKms(plaintext);
+  }
+  return encryptWithEnvironmentKey(plaintext);
 }
 
 function printHelp() {
   console.log(`
-Backfill plaintext Google OAuth tokens to encrypted format.
+Backfill Google OAuth tokens to the configured encryption provider.
 
 Usage:
-  node scripts/backfill-token-encryption.mjs          # dry-run
-  node scripts/backfill-token-encryption.mjs --apply  # write changes
+  node scripts/backfill-token-encryption.mjs
+  node scripts/backfill-token-encryption.mjs --apply
+  node scripts/backfill-token-encryption.mjs --apply --limit 25
+  node scripts/backfill-token-encryption.mjs --apply --user-id <uuid>
+
+Behavior:
+  - Dry-run by default
+  - Re-encrypts legacy plaintext/env tokens into the configured target provider
+  - Normalizes metadata columns:
+      encryption_key_version = ${CURRENT_KEY_VERSION}
+      token_encryption_provider = env | gcp-kms
+      token_last_reencrypted_at = now()
 
 Required env:
   NEXT_PUBLIC_SUPABASE_URL
   SUPABASE_SERVICE_ROLE_KEY
-  TOKEN_ENCRYPTION_KEY
 
-Notes:
-  - Script reads .env.local automatically if present.
-  - Only tokens not prefixed with "enc:" are encrypted.
+When migrating legacy env-encrypted tokens:
+  TOKEN_ENCRYPTION_KEY must still be set to the original legacy key.
+
+When target provider is gcp-kms:
+  GOOGLE_KMS_KEY_NAME
+  GOOGLE_KMS_CREDENTIALS_JSON_BASE64 (or application default credentials)
 `.trim());
+}
+
+function summarizeProviders(user) {
+  return {
+    access: getTokenCipherProvider(user.google_access_token),
+    refresh: getTokenCipherProvider(user.google_refresh_token),
+  };
+}
+
+function hasToken(user) {
+  return Boolean(user.google_access_token || user.google_refresh_token);
+}
+
+function metadataMatchesTarget(user, targetProvider) {
+  return (
+    user.encryption_key_version === CURRENT_KEY_VERSION &&
+    user.token_encryption_provider === targetProvider
+  );
+}
+
+function ciphertextAlreadyOnTarget(user, targetProvider) {
+  const accessProvider = getTokenCipherProvider(user.google_access_token);
+  const refreshProvider = getTokenCipherProvider(user.google_refresh_token);
+
+  const accessOk =
+    !user.google_access_token ||
+    accessProvider === targetProvider;
+  const refreshOk =
+    !user.google_refresh_token ||
+    refreshProvider === targetProvider;
+
+  return accessOk && refreshOk;
 }
 
 async function main() {
@@ -92,87 +293,99 @@ async function main() {
     return;
   }
 
-  loadDotEnvIfPresent();
+  loadEnvironment();
 
-  const supabaseUrl = getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL");
-  const supabaseServiceRoleKey = getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY");
-  const encryptionKey = getEncryptionKey();
+  const supabase = createClient(
+    getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY"),
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  );
 
-  const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-
-  let hasTokensEncryptedColumn = true;
-  let users;
-  let { data, error } = await supabase
+  const targetProvider = getTargetProvider();
+  const query = supabase
     .from("users")
-    .select("id, google_access_token, google_refresh_token, tokens_encrypted");
+    .select(
+      "id, email, google_access_token, google_refresh_token, encryption_key_version, token_encryption_provider, token_last_reencrypted_at"
+    )
+    .order("created_at", { ascending: true });
 
-  if (error && error.message.includes("tokens_encrypted")) {
-    hasTokensEncryptedColumn = false;
-    ({ data, error } = await supabase
-      .from("users")
-      .select("id, google_access_token, google_refresh_token"));
+  if (args.userId) {
+    query.eq("id", args.userId);
+  }
+  if (args.limit && Number.isFinite(args.limit)) {
+    query.limit(args.limit);
   }
 
+  const { data: users, error } = await query;
   if (error) {
     throw new Error(`Failed to fetch users: ${error.message}`);
   }
 
-  users = data;
+  const stats = {
+    scanned: 0,
+    withTokens: 0,
+    alreadyHealthy: 0,
+    metadataOnly: 0,
+    reencrypted: 0,
+    unreadable: 0,
+    updated: 0,
+    failed: 0,
+  };
 
-  let scanned = 0;
-  let alreadyEncrypted = 0;
-  let needsBackfill = 0;
-  let updated = 0;
-  let failed = 0;
+  const unreadableUsers = [];
 
   for (const user of users || []) {
-    scanned++;
-
-    const access = user.google_access_token;
-    const refresh = user.google_refresh_token;
-
-    const hasAccess = typeof access === "string" && access.length > 0;
-    const hasRefresh = typeof refresh === "string" && refresh.length > 0;
-    if (!hasAccess && !hasRefresh) continue;
-
-    const accessEncrypted = hasAccess ? isEncrypted(access) : true;
-    const refreshEncrypted = hasRefresh ? isEncrypted(refresh) : true;
-
-    if (
-      accessEncrypted &&
-      refreshEncrypted &&
-      (!hasTokensEncryptedColumn || user.tokens_encrypted === true)
-    ) {
-      alreadyEncrypted++;
+    stats.scanned++;
+    if (!hasToken(user)) {
       continue;
     }
 
-    needsBackfill++;
+    stats.withTokens++;
 
-    const updateData = {};
-    if (hasAccess && !accessEncrypted) {
-      updateData.google_access_token = encryptToken(access, encryptionKey);
+    const alreadyOnTarget = ciphertextAlreadyOnTarget(user, targetProvider);
+    const metadataOk = metadataMatchesTarget(user, targetProvider);
+
+    if (alreadyOnTarget && metadataOk) {
+      stats.alreadyHealthy++;
+      continue;
     }
-    if (hasRefresh && !refreshEncrypted) {
-      updateData.google_refresh_token = encryptToken(refresh, encryptionKey);
-    }
-    if (hasTokensEncryptedColumn) {
-      if (accessEncrypted && refreshEncrypted) {
-        updateData.tokens_encrypted = true;
-      } else {
-        const willHaveEncryptedAccess =
-          (hasAccess && !accessEncrypted) || (hasAccess && accessEncrypted);
-        const willHaveEncryptedRefresh =
-          !hasRefresh || (hasRefresh && !refreshEncrypted) || (hasRefresh && refreshEncrypted);
-        if (willHaveEncryptedAccess && willHaveEncryptedRefresh) {
-          updateData.tokens_encrypted = true;
+
+    const updateData = {
+      encryption_key_version: CURRENT_KEY_VERSION,
+      token_encryption_provider: targetProvider,
+      token_last_reencrypted_at: new Date().toISOString(),
+    };
+
+    if (!alreadyOnTarget) {
+      try {
+        if (user.google_access_token) {
+          const plaintext = await decryptToken(user.google_access_token);
+          updateData.google_access_token = await encryptTokenForTarget(plaintext, targetProvider);
         }
+
+        if (user.google_refresh_token) {
+          const plaintext = await decryptToken(user.google_refresh_token);
+          updateData.google_refresh_token = await encryptTokenForTarget(plaintext, targetProvider);
+        }
+
+        stats.reencrypted++;
+      } catch (migrationError) {
+        stats.unreadable++;
+        unreadableUsers.push({
+          id: user.id,
+          email: user.email,
+          providers: summarizeProviders(user),
+          error: migrationError instanceof Error ? migrationError.message : String(migrationError),
+        });
+        continue;
       }
+    } else {
+      stats.metadataOnly++;
     }
 
-    if (!args.apply) continue;
+    if (!args.apply) {
+      continue;
+    }
 
     const { error: updateError } = await supabase
       .from("users")
@@ -180,32 +393,46 @@ async function main() {
       .eq("id", user.id);
 
     if (updateError) {
-      failed++;
+      stats.failed++;
       console.error(`Failed to update user ${user.id}: ${updateError.message}`);
     } else {
-      updated++;
+      stats.updated++;
     }
   }
 
   console.log("");
   console.log(`Mode: ${args.apply ? "APPLY" : "DRY-RUN"}`);
-  console.log(`Users scanned: ${scanned}`);
-  console.log(`Already encrypted: ${alreadyEncrypted}`);
-  console.log(`Needs backfill: ${needsBackfill}`);
-  console.log(`Updated: ${updated}`);
-  console.log(`Failed: ${failed}`);
+  console.log(`Target provider: ${targetProvider}`);
+  console.log(`Users scanned: ${stats.scanned}`);
+  console.log(`Users with tokens: ${stats.withTokens}`);
+  console.log(`Already healthy: ${stats.alreadyHealthy}`);
+  console.log(`Metadata-only fixes: ${stats.metadataOnly}`);
+  console.log(`Ciphertext re-encryptions needed: ${stats.reencrypted}`);
+  console.log(`Unreadable token rows: ${stats.unreadable}`);
+  console.log(`Updated: ${stats.updated}`);
+  console.log(`Failed writes: ${stats.failed}`);
   console.log("");
+
+  if (unreadableUsers.length > 0) {
+    console.log("Unreadable token rows:");
+    for (const user of unreadableUsers) {
+      console.log(
+        `- ${user.id} (${user.email}) access=${user.providers.access} refresh=${user.providers.refresh} error=${user.error}`
+      );
+    }
+    console.log("");
+  }
 
   if (!args.apply) {
     console.log("No changes were written. Re-run with --apply to persist updates.");
   }
 
-  if (failed > 0) {
+  if (stats.failed > 0 || stats.unreadable > 0) {
     process.exitCode = 1;
   }
 }
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : String(err));
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });

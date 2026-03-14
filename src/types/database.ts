@@ -58,6 +58,8 @@ export interface User {
   google_access_token: string | null;
   google_refresh_token: string | null;
   encryption_key_version: number | null;
+  token_encryption_provider: "env" | "gcp-kms" | null;
+  token_last_reencrypted_at: string | null;
   preferences: UserPreferences | null;
   gdpr_consent_at: string | null;
   gdpr_consent_version: string | null;

@@ -18,11 +18,14 @@ Internal security documentation for the CoffeePing development team.
 ### Key Rotation
 - **File:** `src/lib/security/encryption.ts`
 - `encryption_key_version` column tracks which key version encrypted each user's tokens.
+- `token_encryption_provider` tracks whether current ciphertext is `env` or `gcp-kms`.
+- `token_last_reencrypted_at` records the last successful token rewrite.
 - To rotate keys:
   1. Create or rotate the Google Cloud KMS crypto key (preferred) or local env key.
   2. Bump `CURRENT_KEY_VERSION` in `encryption.ts`.
-  3. Re-encrypt tokens where `encryption_key_version < CURRENT_KEY_VERSION`.
-- Existing legacy tokens are also re-encrypted opportunistically when Gmail clients are loaded under the KMS-backed provider.
+  3. Run `npm run tokens:backfill -- --apply` with the legacy `TOKEN_ENCRYPTION_KEY` still present.
+  4. Re-encrypt tokens where `encryption_key_version < CURRENT_KEY_VERSION` or `token_encryption_provider` is not the target provider.
+- Existing legacy tokens are also re-encrypted opportunistically when Gmail clients are loaded under the KMS-backed provider, but the backfill script should be treated as the primary migration path.
 
 ### OAuth State Signing
 - **File:** `src/lib/security/oauth-state.ts`
