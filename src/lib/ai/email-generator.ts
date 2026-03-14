@@ -85,6 +85,8 @@ FOR INITIAL OUTREACH EMAILS:
 - Respectful of the recipient's time
 - Professional but not stiff — the tone of a sharp, well-prepared student
 - End with a specific, easy-to-say-yes-to ask: suggest a 15-minute call in a specific week
+- Do NOT use gimmicky personalization. Shared first names, "your profile caught my attention", "I came across your profile", or similar LinkedIn-sounding lines are not acceptable.
+- Never use an opener that feels cute, overly familiar, or opportunistic. The opening should sound polished and credible enough for investment banking outreach.
 
 FOR FOLLOW-UP EMAILS:
 - Keep it to 2-3 sentences MAXIMUM — much shorter than the initial email
@@ -241,6 +243,73 @@ function enforceFinanceTerminology(email: GeneratedEmail, contact: Contact): Gen
   };
 }
 
+function buildProfessionalOpening(contact: Contact, userPreferences: UserPreferences): string {
+  const senderIntro = userPreferences.school
+    ? userPreferences.major
+      ? `I'm a ${userPreferences.major} major at ${userPreferences.school}`
+      : `I'm a student at ${userPreferences.school}`
+    : userPreferences.major
+      ? `I'm a ${userPreferences.major} major`
+      : "I'm a student interested in investment banking";
+
+  const roleAnchor = contact.group_name
+    ? `your role in ${contact.group_name} at ${contact.firm}`
+    : `your role at ${contact.firm}`;
+
+  return `${senderIntro}, and I wanted to reach out because of ${roleAnchor}.`;
+}
+
+function enforceProfessionalTone(
+  email: GeneratedEmail,
+  contact: Contact,
+  userPreferences: UserPreferences,
+  stepNumber: number
+): GeneratedEmail {
+  if (stepNumber > 0) {
+    return email;
+  }
+
+  const bannedSentencePatterns = [
+    /share the same first name/i,
+    /caught my attention when i came across your profile/i,
+    /came across your profile/i,
+    /your profile caught my attention/i,
+    /stumbled across your profile/i,
+    /stumbled upon your profile/i,
+  ];
+
+  const lines = email.body.split("\n");
+  const greetingLine = lines[0]?.trim().startsWith("Hi ") ? lines[0] : null;
+  const bodyContent = greetingLine ? lines.slice(1).join("\n").trim() : email.body.trim();
+  const sentences = bodyContent
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+  let replaced = false;
+  const safeOpening = buildProfessionalOpening(contact, userPreferences);
+  const rewrittenSentences = sentences.map((sentence, index) => {
+    if (index === 0 && bannedSentencePatterns.some((pattern) => pattern.test(sentence))) {
+      replaced = true;
+      return safeOpening;
+    }
+    return sentence;
+  });
+
+  if (!replaced) {
+    return email;
+  }
+
+  const rebuiltBody = greetingLine
+    ? [greetingLine, "", rewrittenSentences.join(" ")].join("\n")
+    : rewrittenSentences.join(" ");
+
+  return {
+    subject: email.subject,
+    body: rebuiltBody,
+  };
+}
+
 export async function generateEmail(
   params: GenerateEmailParams
 ): Promise<GeneratedEmail> {
@@ -360,7 +429,12 @@ Final follow-up guidelines:
   // Parse the JSON response
   try {
     const parsed = extractEmailPayload(textContent.text);
-    return enforceFinanceTerminology(parsed, contact);
+    return enforceProfessionalTone(
+      enforceFinanceTerminology(parsed, contact),
+      contact,
+      userPreferences,
+      stepNumber
+    );
   } catch {
     // Avoid logging model output directly because it may contain PII.
     console.error("Failed to parse AI response as JSON", {

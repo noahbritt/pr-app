@@ -9,6 +9,7 @@ import {
   logEmailAudit,
   sanitizeEmailContent,
 } from "@/lib/security/email-safety";
+import { isTokenDecryptionError } from "@/lib/security/token-encryption";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import type { UserPreferences } from "@/types/database";
@@ -238,6 +239,13 @@ export async function POST(request: NextRequest) {
       });
     } catch (gmailError) {
       console.error("Gmail API error:", gmailError);
+
+      if (isTokenDecryptionError(gmailError)) {
+        return NextResponse.json(
+          { error: "Your Gmail connection needs to be reconnected in Settings." },
+          { status: 400 }
+        );
+      }
       await logEmailAudit(user.id, "send_failed", {
         contactId,
         recipientEmail: contact.email,

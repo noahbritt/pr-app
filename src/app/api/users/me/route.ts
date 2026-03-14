@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { getOrCreateUser } from "@/lib/auth";
+import { decryptToken, isTokenDecryptionError } from "@/lib/security/token-encryption";
 import { z } from "zod";
 
 const updateUserSchema = z.object({
@@ -22,6 +23,44 @@ const updateUserSchema = z.object({
   data_processing_agreed: z.boolean().optional(),
 });
 
+async function getGmailConnectionState(user: {
+  google_access_token: string | null;
+  google_refresh_token: string | null;
+}) {
+  if (!user.google_access_token) {
+    return {
+      gmail_connected: false,
+      gmail_reconnect_required: false,
+    };
+  }
+
+  try {
+    await decryptToken(user.google_access_token);
+
+    if (user.google_refresh_token) {
+      await decryptToken(user.google_refresh_token);
+    }
+
+    return {
+      gmail_connected: true,
+      gmail_reconnect_required: false,
+    };
+  } catch (error) {
+    if (isTokenDecryptionError(error)) {
+      return {
+        gmail_connected: false,
+        gmail_reconnect_required: true,
+      };
+    }
+
+    console.error("Error verifying Gmail token health:", error);
+    return {
+      gmail_connected: false,
+      gmail_reconnect_required: false,
+    };
+  }
+}
+
 // GET /api/users/me - Get current user
 export async function GET() {
   try {
@@ -41,7 +80,7 @@ export async function GET() {
 
     return NextResponse.json({
       ...safeUser,
-      gmail_connected: !!google_access_token,
+      ...(await getGmailConnectionState({ google_access_token, google_refresh_token })),
     });
   } catch (error) {
     console.error("Error in GET /api/users/me:", error);
@@ -111,7 +150,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({
       ...safeData,
-      gmail_connected: !!google_access_token,
+      ...(await getGmailConnectionState({ google_access_token, google_refresh_token })),
     });
   } catch (error) {
     console.error("Error in PATCH /api/users/me:", error);

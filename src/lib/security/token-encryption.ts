@@ -153,6 +153,17 @@ export async function decryptToken(value: string): Promise<string> {
   throw new Error("Unsupported token encryption format");
 }
 
+export function isTokenDecryptionError(error: unknown): boolean {
+  const message =
+    error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+
+  return (
+    message.includes("unable to authenticate data") ||
+    message.includes("unsupported state") ||
+    message.includes("unsupported token encryption format")
+  );
+}
+
 export function tokenNeedsReEncryption(value: string | null | undefined): boolean {
   if (!value) {
     return false;

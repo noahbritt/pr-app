@@ -48,6 +48,7 @@ interface UserData {
   email: string;
   full_name: string;
   gmail_connected: boolean;
+  gmail_reconnect_required?: boolean;
   preferences: {
     school?: string;
     graduation_year?: string;
@@ -225,15 +226,16 @@ export function SettingsContent() {
               <Alert>
                 <X className="h-4 w-4 text-red-500" />
                 <AlertDescription>
-                  Gmail is not connected. You won&apos;t be able to send emails
-                  until you connect your account. If you see Google
-                  &quot;Access blocked&quot; (403), ask us to add your email as
-                  an approved test user in Google Cloud OAuth.
+                  {user?.gmail_reconnect_required
+                    ? "Your stored Gmail connection is no longer usable and needs to be reconnected. This can happen after encryption/key upgrades or a stale token state."
+                    : "Gmail is not connected. You won&apos;t be able to send emails until you connect your account. If you see Google \"Access blocked\" (403), ask us to add your email as an approved test user in Google Cloud OAuth."}
                 </AlertDescription>
               </Alert>
               <Button onClick={handleConnectGmail}>
                 <Mail className="mr-2 h-4 w-4" />
-                Review permissions and connect Gmail
+                {user?.gmail_reconnect_required
+                  ? "Reconnect Gmail"
+                  : "Review permissions and connect Gmail"}
               </Button>
             </div>
           )}

@@ -35,6 +35,7 @@ interface UserData {
   full_name: string;
   email: string;
   gmail_connected: boolean;
+  gmail_reconnect_required?: boolean;
   preferences: {
     school?: string;
     graduation_year?: string;

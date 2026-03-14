@@ -9,6 +9,7 @@ import {
   logEmailAudit,
   sanitizeEmailContent,
 } from "@/lib/security/email-safety";
+import { isTokenDecryptionError } from "@/lib/security/token-encryption";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
 import {
@@ -270,6 +271,14 @@ export async function POST(request: NextRequest) {
         .delete()
         .eq("id", sequence.id)
         .eq("user_id", user.id);
+
+      if (isTokenDecryptionError(gmailError)) {
+        return NextResponse.json(
+          { error: "Your Gmail connection needs to be reconnected in Settings." },
+          { status: 400 }
+        );
+      }
+
       return NextResponse.json(
         { error: "Failed to send email. Please check your Gmail connection." },
         { status: 500 }
