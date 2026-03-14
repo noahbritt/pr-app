@@ -292,7 +292,7 @@ export async function POST(request: NextRequest) {
       user_id: user.id,
       step_number: 0,
       subject: initialEmail.subject,
-      body_draft: "",
+      body_draft: sanitizeEmailContent(initialEmail.body),
       body_final: null,
       status: "sent",
       actual_sent_at: new Date().toISOString(),
@@ -372,7 +372,7 @@ export async function POST(request: NextRequest) {
           user_id: user.id,
           step_number: email.stepNumber,
           subject: email.subject,
-          body_draft: "",
+          body_draft: sanitizeEmailContent(email.body),
           body_final: null,
           status: "approved", // Pre-approved, ready to auto-send
           scheduled_send_at: scheduledDate.toISOString(),

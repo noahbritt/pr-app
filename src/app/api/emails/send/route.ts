@@ -267,7 +267,7 @@ export async function POST(request: NextRequest) {
         user_id: user.id,
         step_number: stepNumber,
         subject,
-        body_draft: "",
+        body_draft: sanitizedBody,
         body_final: null,
         status: "sent",
         actual_sent_at: new Date().toISOString(),
