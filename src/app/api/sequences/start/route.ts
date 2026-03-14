@@ -326,6 +326,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Save follow-up emails as "approved" (ready to auto-send)
+    let previousScheduledDate = new Date(); // initial email was just sent
     try {
       for (const email of followUpEmails) {
         let scheduledDate: Date;
@@ -356,6 +357,13 @@ export async function POST(request: NextRequest) {
           scheduledDate = setMinutes(scheduledDate, minute);
           scheduledDate.setSeconds(0, 0);
         }
+
+        // Enforce ordering: each follow-up must be after the previous one
+        if (scheduledDate <= previousScheduledDate) {
+          scheduledDate = addMinutes(previousScheduledDate, isMinuteTestDelay(followUpDelayDays) ? TEST_FOLLOW_UP_DELAY_MINUTES : 60);
+          scheduledDate.setSeconds(0, 0);
+        }
+        previousScheduledDate = scheduledDate;
 
         const draft = await createDraft(user, {
           to: contact.email,

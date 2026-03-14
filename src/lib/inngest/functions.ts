@@ -61,7 +61,8 @@ export const sendScheduledFollowUps = inngest.createFunction(
         `)
         .eq("status", "approved")
         .lte("scheduled_send_at", now)
-        .order("scheduled_send_at", { ascending: true });
+        .order("scheduled_send_at", { ascending: true })
+        .order("step_number", { ascending: true });
 
       if (error) {
         console.error("Error fetching scheduled emails:", error);

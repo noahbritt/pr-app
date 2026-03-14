@@ -187,23 +187,8 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
     );
   }
 
-  // Sort emails: sent first (by date), then scheduled (by scheduled date)
-  const sortedEmails = [...emails].sort((a, b) => {
-    // Sent emails come first, sorted by actual_sent_at
-    if (a.status === "sent" && b.status === "sent") {
-      return new Date(a.actual_sent_at!).getTime() - new Date(b.actual_sent_at!).getTime();
-    }
-    if (a.status === "sent") return -1;
-    if (b.status === "sent") return 1;
-
-    // Then scheduled emails by scheduled_send_at
-    if (a.scheduled_send_at && b.scheduled_send_at) {
-      return new Date(a.scheduled_send_at).getTime() - new Date(b.scheduled_send_at).getTime();
-    }
-
-    // Fall back to step number
-    return a.step_number - b.step_number;
-  });
+  // Sort emails by step number to preserve sequence order
+  const sortedEmails = [...emails].sort((a, b) => a.step_number - b.step_number);
 
   const sentCount = emails.filter((e) => e.status === "sent").length;
   const scheduledCount = emails.filter((e) => e.status === "approved").length;
