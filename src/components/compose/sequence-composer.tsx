@@ -779,7 +779,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                                       <SelectItem
                                         key={opt.value}
                                         value={opt.value}
-                                        className={opt.dimmed ? "text-white/40" : ""}
+                                        className={opt.dimmed ? "text-muted-foreground/60" : ""}
                                       >
                                         {opt.label}
                                       </SelectItem>

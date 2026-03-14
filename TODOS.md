@@ -69,6 +69,16 @@ Generated from architecture review on 2026-03-13.
 **Where to start:** Create `src/hooks/use-gmail-connect.ts`. Move error message map + redirect logic from either component.
 **Depends on:** Nothing.
 
+## Email Generation
+
+### TODO 14: Auto-fetch real firm news for email personalization
+**What:** At email generation time, search for recent news about the recipient's firm/group via a news API (Serper, Google News, or Perplexity) and inject verified results into the Claude prompt as context.
+**Why:** The AI prompt currently prohibits fabricating firm news (good), but this means follow-ups lack the timely references that make cold emails stand out. Real news would let the model reference actual headlines.
+**Pros:** Higher-quality personalization without hallucination risk. User doesn't have to manually research every contact.
+**Cons:** Adds API dependency + cost (~$50/5k searches with Serper). Need to handle cases where no relevant news exists gracefully.
+**Where to start:** Add a `fetchFirmNews(firm, group?)` function in `src/lib/ai/` that calls a search API and returns top 3 headlines with dates. Pass results into the prompt as verified context. Fall back to no-news behavior if search fails or returns nothing relevant.
+**Depends on:** Nothing. Can be added independently of other TODOs.
+
 ## Testing
 
 ### TODO 11: Set up Vitest + security-first test suite

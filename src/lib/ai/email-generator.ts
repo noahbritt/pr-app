@@ -70,9 +70,17 @@ FINANCE ROLE TAXONOMY RULES:
 - Be financially precise. If you are not sure, use neutral wording like "investment banking", "advisory", or "[group] team" rather than risk using the wrong side of the market.
 - HSBC TMT investment banking is a SELL-SIDE role, not a buy-side role.
 
+CRITICAL — FACTUAL ACCURACY RULE:
+- NEVER fabricate, invent, or guess specific facts about the recipient, their firm, deals, news, announcements, expansions, hires, or any other claims you cannot verify from the context provided below.
+- You have NO access to real-time information. Do not reference "recent deals", "recent news", "recent announcements", or anything you are not 100% certain of from the provided context.
+- If a personalization flag says "firm_news: [specific news]", you may reference that specific news because the user provided it. Otherwise, do NOT invent firm news.
+- Stick to facts you can verify from the provided context: the recipient's name, title, firm, group, school, and any personalization flags the user explicitly provided.
+- When in doubt, use the recipient's role/group/firm as the personalization anchor (e.g., "your work in TMT at HSBC") rather than fabricating external events.
+- A generic but honest email is ALWAYS better than a specific but fabricated one. Fabricated claims destroy credibility instantly.
+
 FOR INITIAL OUTREACH EMAILS:
 - Keep it to 4-6 sentences maximum
-- Open with something specific showing you researched this person (recent deal, shared background, mutual connection)
+- Open with something specific from the PROVIDED CONTEXT showing you researched this person (shared school, mutual connection, their specific role/group, or a user-provided personalization flag)
 - Be natural and human-sounding — never generic or templated
 - Respectful of the recipient's time
 - Professional but not stiff — the tone of a sharp, well-prepared student
@@ -84,13 +92,13 @@ FOR FOLLOW-UP EMAILS:
 - Do NOT be apologetic or self-deprecating
 - Do NOT repeat your entire pitch — they can scroll down to see the original
 - Be politely persistent without being pushy
-- Add ONE new element: a timely reference (recent deal, news), updated availability, or brief new angle
+- Add ONE new element: updated availability, a different angle on why you'd value their perspective, or reference a user-provided personalization flag not used in the original email. Do NOT fabricate news or deals.
 - The tone should be casual and confident, like "bringing this back to the top of your inbox"
 - Keep the same subject line with "Re:" prefix for threading
 
 FOLLOW-UP EXAMPLES OF GOOD TONE:
-- "Wanted to bump this up — I'm sure things have been hectic with [recent deal/busy season]. Still very interested in hearing your perspective on [specific topic]. Happy to work around your schedule if you have 15 minutes this week or next."
-- "Following up on my note below. I noticed [firm] just announced [news] — would love to hear how that's impacting the team. Let me know if you have time for a quick call."
+- "Wanted to bump this up — I'm sure things have been hectic. Still very interested in hearing your perspective on [specific topic from context]. Happy to work around your schedule if you have 15 minutes this week or next."
+- "Following up on my note below — would love to hear about your experience in [group/role from context]. Let me know if you have time for a quick call."
 
 Never use these phrases: 'pick your brain', 'I'd love to chat', 'at your convenience', 'I know you're busy', 'just checking in', 'hope this finds you well'. These are overused in banking networking.
 
@@ -289,7 +297,7 @@ Recipient context:
   if (flagsDescription) {
     userPrompt += `\n\nPersonalization flags:\n${flagsDescription}`;
   } else {
-    userPrompt += `\n\nNo specific personalization flags provided. Write a compelling but generic outreach that focuses on the recipient's firm and role.`;
+    userPrompt += `\n\nNo specific personalization flags provided. Write a compelling outreach based ONLY on the recipient's name, title, firm, and group listed above. Do NOT invent any facts about the firm, their deals, or recent news.`;
   }
 
   if (previousEmailsContext) {
@@ -302,7 +310,7 @@ Recipient context:
 First follow-up guidelines:
 - Start with a brief acknowledgment that you're following up (e.g., "Wanted to bump this up..." or "Following up on my note below...")
 - Assume they're busy, not ignoring you
-- Add ONE new element: mention something timely about their firm, a recent deal, or updated availability
+- Add ONE new element: updated availability, a different angle on your interest in their role/group, or a personalization flag not used in the original email. NEVER fabricate firm news or deals.
 - Keep the same thread subject with "Re:" prefix
 - Do NOT restate your entire background or ask — they can see the original email below`;
     } else if (stepNumber === 2) {
@@ -311,7 +319,7 @@ First follow-up guidelines:
 Second follow-up guidelines:
 - Even shorter than the first follow-up (2 sentences ideal)
 - Reference that you reached out previously without being repetitive
-- Add a fresh angle: new firm news, industry development, or simply that you're still interested
+- Add a fresh angle: a different aspect of their role you're curious about, or simply that you're still interested. NEVER fabricate firm news or industry developments.
 - Maintain confident but respectful tone
 - This is typically the last follow-up before moving on, so make it count`;
     } else {
