@@ -42,7 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ContactWithSequence, ContextFlag, EmailDraft, ExistingSequence } from "@/types/database";
+import type { ContactWithSequence, ContextFlag, EmailDraft, ExistingSequence, UserPreferences } from "@/types/database";
 import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
 import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
@@ -58,6 +58,9 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const [isGenerating, setIsGenerating] = useState<number | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isResuming, setIsResuming] = useState(false);
+  const [signatureText, setSignatureText] = useState<string>("");
+  const [savedSignature, setSavedSignature] = useState<string>("");
+  const [userName, setUserName] = useState<string>("");
 
   const [followUpDelay, setFollowUpDelay] = useState(5);
   const [maxFollowUps, setMaxFollowUps] = useState(2);
@@ -80,6 +83,27 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
       { subject: "", body: "", approved: false, sendHour: t3.hour, sendMinute: t3.minute },
     ];
   });
+
+  // Fetch user profile (for signature + name)
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await fetch("/api/users/me");
+        if (response.ok) {
+          const data = await response.json();
+          const name = data.full_name || "";
+          setUserName(name);
+          const prefs = data.preferences as UserPreferences | null;
+          const sig = prefs?.email_signature || `Best,\n${name || "Your Name"}`;
+          setSignatureText(sig);
+          setSavedSignature(prefs?.email_signature || "");
+        }
+      } catch {
+        // Non-critical — signature will fall back to generic
+      }
+    };
+    fetchUser();
+  }, []);
 
   // Fetch contact data
   useEffect(() => {
@@ -885,6 +909,43 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                             rows={10}
                             className="font-mono text-sm"
                           />
+                          {emails[stepNumber]?.body && (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-xs text-muted-foreground">Signature</Label>
+                                {signatureText !== savedSignature && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 text-xs text-muted-foreground"
+                                    onClick={async () => {
+                                      try {
+                                        const response = await fetch("/api/users/me", {
+                                          method: "PATCH",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ preferences: { email_signature: signatureText } }),
+                                        });
+                                        if (response.ok) {
+                                          setSavedSignature(signatureText);
+                                          toast.success("Signature saved");
+                                        }
+                                      } catch {
+                                        toast.error("Failed to save signature");
+                                      }
+                                    }}
+                                  >
+                                    Save to profile
+                                  </Button>
+                                )}
+                              </div>
+                              <Textarea
+                                value={signatureText}
+                                onChange={(e) => setSignatureText(e.target.value)}
+                                rows={3}
+                                className="text-sm text-muted-foreground"
+                              />
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex items-center justify-between pt-2">
