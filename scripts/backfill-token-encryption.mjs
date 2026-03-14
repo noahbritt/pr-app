@@ -127,7 +127,9 @@ function getCloudKmsClient() {
 }
 
 function getKmsKeyName() {
-  return getRequiredEnv("GOOGLE_KMS_KEY_NAME");
+  return getRequiredEnv("GOOGLE_KMS_KEY_NAME")
+    .replace(/\\n/g, "")
+    .replace(/\s+/g, "");
 }
 
 function getTokenCipherProvider(value) {

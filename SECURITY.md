@@ -20,6 +20,7 @@ Internal security documentation for the CoffeePing development team.
 - `encryption_key_version` column tracks which key version encrypted each user's tokens.
 - `token_encryption_provider` tracks whether current ciphertext is `env` or `gcp-kms`.
 - `token_last_reencrypted_at` records the last successful token rewrite.
+- `npm run tokens:health` reports provider/version drift and unreadable token rows before a rotation.
 - To rotate keys:
   1. Create or rotate the Google Cloud KMS crypto key (preferred) or local env key.
   2. Bump `CURRENT_KEY_VERSION` in `encryption.ts`.

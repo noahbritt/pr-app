@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "tokens:backfill": "node scripts/backfill-token-encryption.mjs"
+    "tokens:backfill": "node scripts/backfill-token-encryption.mjs",
+    "tokens:health": "node scripts/token-encryption-health.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",
