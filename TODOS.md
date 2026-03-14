@@ -79,6 +79,16 @@ Generated from architecture review on 2026-03-13.
 **Where to start:** Add a `fetchFirmNews(firm, group?)` function in `src/lib/ai/` that calls a search API and returns top 3 headlines with dates. Pass results into the prompt as verified context. Fall back to no-news behavior if search fails or returns nothing relevant.
 **Depends on:** Nothing. Can be added independently of other TODOs.
 
+## UX
+
+### TODO 15: Inline email editing in timeline
+**What:** Allow users to edit scheduled follow-up emails directly in the contact detail timeline, without navigating away to the compose page.
+**Why:** Currently, editing requires pausing the sequence and redirecting to the composer. An inline editor (textarea + AI regenerate + signature preview) would keep the user in context and feel more natural.
+**Pros:** Faster editing flow, no page navigation, user stays on the contact they're looking at.
+**Cons:** Requires a new `PATCH /api/emails/[id]` endpoint to update email body + Gmail draft. Duplicates some composer UI (textarea, AI generate, signature) — need to extract shared components.
+**Where to start:** Create `PATCH /api/emails/[id]` that updates `body_draft`, `subject`, and syncs the Gmail draft via `updateDraft()`. Then replace the read-only body display in `email-timeline.tsx` with an editable form for approved emails.
+**Depends on:** TODO 7 (composer split) would make it easier to reuse the email form component.
+
 ## Testing
 
 ### TODO 11: Set up Vitest + security-first test suite

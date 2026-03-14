@@ -293,6 +293,7 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
           <EmailTimeline
             emails={contact.sequences?.flatMap((s) => s.emails) || []}
             contactFirstName={contact.first_name}
+            contactId={contact.id}
           />
 
           {/* Interactions/Meetings */}

@@ -9,15 +9,19 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  Pencil,
 } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface Email {
   id: string;
+  sequence_id: string;
   step_number: number;
   subject: string;
   body_draft: string;
@@ -31,6 +35,7 @@ interface Email {
 interface EmailTimelineProps {
   emails: Email[];
   contactFirstName: string;
+  contactId: string;
 }
 
 const statusConfig: Record<string, {
@@ -77,10 +82,13 @@ const statusConfig: Record<string, {
   },
 };
 
-function EmailCard({ email }: { email: Email }) {
+function EmailCard({ email, contactId }: { email: Email; contactId: string }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isPausing, setIsPausing] = useState(false);
+  const router = useRouter();
   const config = statusConfig[email.status] || statusConfig.draft;
   const Icon = config.icon;
+  const isEditable = email.status === "approved";
 
   const getStepLabel = (step: number) => {
     if (step === 0) return "Initial Email";
@@ -140,18 +148,45 @@ function EmailCard({ email }: { email: Email }) {
             </p>
             <p className="text-sm text-white/50 mt-1">{getTimeLabel()}</p>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsExpanded(!isExpanded)}
-            aria-label={`${isExpanded ? "Collapse" : "Expand"} email "${email.subject}"`}
-          >
-            {isExpanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
+          <div className="flex items-center gap-1">
+            {isEditable && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isPausing}
+                onClick={async () => {
+                  setIsPausing(true);
+                  try {
+                    const response = await fetch(`/api/sequences/${email.sequence_id}`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ status: "paused" }),
+                    });
+                    if (!response.ok) throw new Error("Failed to pause sequence");
+                    router.push(`/compose?contact=${contactId}`);
+                  } catch {
+                    toast.error("Failed to pause sequence for editing");
+                    setIsPausing(false);
+                  }
+                }}
+                aria-label="Edit this email"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
             )}
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsExpanded(!isExpanded)}
+              aria-label={`${isExpanded ? "Collapse" : "Expand"} email "${email.subject}"`}
+            >
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
         </div>
 
         {isExpanded && body && body.trim().length > 0 && (
@@ -167,7 +202,7 @@ function EmailCard({ email }: { email: Email }) {
   );
 }
 
-export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) {
+export function EmailTimeline({ emails, contactFirstName, contactId }: EmailTimelineProps) {
   if (!emails || emails.length === 0) {
     return (
       <Card>
@@ -230,6 +265,7 @@ export function EmailTimeline({ emails, contactFirstName }: EmailTimelineProps) 
               <EmailCard
                 key={email.id}
                 email={email}
+                contactId={contactId}
               />
             ))}
           </div>
