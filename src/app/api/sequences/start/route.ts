@@ -11,13 +11,24 @@ import {
 } from "@/lib/security/email-safety";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { z } from "zod";
-import { addBusinessDays, isWeekend, nextMonday, setHours, setMinutes } from "date-fns";
+import {
+  addBusinessDays,
+  addMinutes,
+  isWeekend,
+  nextMonday,
+  setHours,
+  setMinutes,
+} from "date-fns";
+import {
+  isMinuteTestDelay,
+  TEST_FOLLOW_UP_DELAY_MINUTES,
+} from "@/lib/scheduling";
 import type { UserPreferences } from "@/types/database";
 
 const startSequenceSchema = z
   .object({
     contactId: z.string().uuid(),
-    followUpDelayDays: z.number().int().min(1).max(30),
+    followUpDelayDays: z.number().int().min(0).max(30),
     maxFollowUps: z.number().int().min(1).max(5),
     emails: z.array(
       z.object({
@@ -313,6 +324,12 @@ export async function POST(request: NextRequest) {
         if (email.scheduledSendAt) {
           // Use client-provided date (computed with business days in user's timezone)
           scheduledDate = new Date(email.scheduledSendAt);
+        } else if (isMinuteTestDelay(followUpDelayDays)) {
+          scheduledDate = addMinutes(
+            new Date(),
+            email.stepNumber * TEST_FOLLOW_UP_DELAY_MINUTES
+          );
+          scheduledDate.setSeconds(0, 0);
         } else {
           // Fallback: server-side business day calculation
           scheduledDate = addBusinessDays(new Date(), followUpDelayDays * email.stepNumber);
@@ -322,7 +339,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Weekend safety check: push to Monday if it lands on a weekend
-        if (isWeekend(scheduledDate)) {
+        if (!isMinuteTestDelay(followUpDelayDays) && isWeekend(scheduledDate)) {
           const hour = scheduledDate.getHours();
           const minute = scheduledDate.getMinutes();
           scheduledDate = nextMonday(scheduledDate);

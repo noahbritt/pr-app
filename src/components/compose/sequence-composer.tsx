@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { format } from "date-fns";
-import { calculateFollowUpDate, generateTimeOptions, randomBusinessTime } from "@/lib/scheduling";
+import {
+  calculateSequenceSendDate,
+  formatFollowUpDelay,
+  generateTimeOptions,
+  isMinuteTestDelay,
+  randomBusinessTime,
+} from "@/lib/scheduling";
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,7 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ContactWithSequence, ContextFlag, Email, EmailDraft, ExistingSequence } from "@/types/database";
+import type { ContactWithSequence, ContextFlag, EmailDraft, ExistingSequence } from "@/types/database";
 import { CONTEXT_FLAG_LABELS } from "@/constants/flags";
 import { ContactAvatar } from "@/components/shared/contact-avatar";
 import { toast } from "sonner";
@@ -313,7 +319,13 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             subject: email.subject,
             body: email.body,
             scheduledSendAt: index > 0
-              ? calculateFollowUpDate(new Date(), followUpDelay * index, email.sendHour, email.sendMinute).toISOString()
+              ? calculateSequenceSendDate(
+                  new Date(),
+                  followUpDelay,
+                  index,
+                  email.sendHour,
+                  email.sendMinute
+                ).toISOString()
               : undefined,
           })),
         }),
@@ -442,8 +454,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   <span className="font-medium">{pendingEmails.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/50">Business days between emails</span>
-                  <span className="font-medium">{existingSequence.follow_up_delay_days} business days</span>
+                  <span className="text-white/50">Time between emails</span>
+                  <span className="font-medium">
+                    {formatFollowUpDelay(existingSequence.follow_up_delay_days)}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -632,7 +646,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Business days between emails</Label>
+                <Label>Time between emails</Label>
                 <Select
                   value={followUpDelay.toString()}
                   onValueChange={(v) => setFollowUpDelay(parseInt(v))}
@@ -641,6 +655,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="0">10 minutes apart (test)</SelectItem>
                     {[3, 4, 5, 6, 7, 10, 14].map((days) => (
                       <SelectItem key={days} value={days.toString()}>
                         {days} business days
@@ -675,7 +690,11 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                 <p className="font-medium">How it works:</p>
                 <ul className="list-disc list-inside space-y-1 text-white/50">
                   <li>Initial email sends immediately</li>
-                  <li>Follow-ups send every {followUpDelay} business days (Mon–Fri only)</li>
+                  <li>
+                    {isMinuteTestDelay(followUpDelay)
+                      ? "Follow-ups send 10 minutes apart for testing"
+                      : `Follow-ups send every ${followUpDelay} business days (Mon–Fri only)`}
+                  </li>
                   <li>Sequence stops if they reply</li>
                 </ul>
               </div>
@@ -760,32 +779,44 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                                 <Badge variant="outline" className="text-white/50">
                                   <Clock className="mr-1 h-3 w-3" />
                                   {format(
-                                    calculateFollowUpDate(new Date(), followUpDelay * stepNumber, emails[stepNumber]?.sendHour ?? 9, emails[stepNumber]?.sendMinute ?? 0),
-                                    "EEE, MMM d"
+                                    calculateSequenceSendDate(
+                                      new Date(),
+                                      followUpDelay,
+                                      stepNumber,
+                                      emails[stepNumber]?.sendHour ?? 9,
+                                      emails[stepNumber]?.sendMinute ?? 0
+                                    ),
+                                    isMinuteTestDelay(followUpDelay) ? "h:mm a" : "EEE, MMM d"
                                   )}
                                 </Badge>
-                                <Select
-                                  value={`${(emails[stepNumber]?.sendHour ?? 9).toString().padStart(2, "0")}:${(emails[stepNumber]?.sendMinute ?? 0).toString().padStart(2, "0")}`}
-                                  onValueChange={(v) => {
-                                    const [h, m] = v.split(":").map(Number);
-                                    updateEmailTime(stepNumber, h, m);
-                                  }}
-                                >
-                                  <SelectTrigger className="w-[130px] h-8 text-xs">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent className="max-h-60">
-                                    {timeOptions.map((opt) => (
-                                      <SelectItem
-                                        key={opt.value}
-                                        value={opt.value}
-                                        className={opt.dimmed ? "text-muted-foreground/60" : ""}
-                                      >
-                                        {opt.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                {isMinuteTestDelay(followUpDelay) ? (
+                                  <span className="text-xs text-white/50">
+                                    Test mode uses automatic 10-minute scheduling
+                                  </span>
+                                ) : (
+                                  <Select
+                                    value={`${(emails[stepNumber]?.sendHour ?? 9).toString().padStart(2, "0")}:${(emails[stepNumber]?.sendMinute ?? 0).toString().padStart(2, "0")}`}
+                                    onValueChange={(v) => {
+                                      const [h, m] = v.split(":").map(Number);
+                                      updateEmailTime(stepNumber, h, m);
+                                    }}
+                                  >
+                                    <SelectTrigger className="w-[130px] h-8 text-xs">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-60">
+                                      {timeOptions.map((opt) => (
+                                        <SelectItem
+                                          key={opt.value}
+                                          value={opt.value}
+                                          className={opt.dimmed ? "text-muted-foreground/60" : ""}
+                                        >
+                                          {opt.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
                               </>
                             )}
                           </div>
@@ -913,7 +944,11 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               </p>
               <p className="text-sm text-white/50">
                 Initial email will send immediately. Follow-ups will auto-send
-                every {followUpDelay} business days (Mon–Fri) unless they reply.
+                {" "}
+                {isMinuteTestDelay(followUpDelay)
+                  ? "10 minutes apart for testing"
+                  : `every ${followUpDelay} business days (Mon–Fri)`}{" "}
+                unless they reply.
               </p>
             </div>
             <Button

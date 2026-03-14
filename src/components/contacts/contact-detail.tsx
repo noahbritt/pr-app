@@ -26,6 +26,7 @@ import { InteractionsSection } from "./interactions-section";
 import { ContactAvatar } from "@/components/shared/contact-avatar";
 import type { ContactWithSequence, ContactStatus } from "@/types/database";
 import { CONTACT_STATUS_COLORS, CONTACT_STATUS_LABELS } from "@/constants/statuses";
+import { formatFollowUpDelay } from "@/lib/scheduling";
 import { toast } from "sonner";
 
 interface ContactDetailProps {
@@ -321,8 +322,8 @@ export function ContactDetail({ contactId }: ContactDetailProps) {
                     </span>
                   </div>
                   <p className="text-sm text-white/60">
-                    Follow-up in {activeSequence.follow_up_delay_days} days if
-                    no reply
+                    Follow-up cadence: {formatFollowUpDelay(activeSequence.follow_up_delay_days)} if no
+                    reply
                   </p>
                   <Button
                     variant="outline"

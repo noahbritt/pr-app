@@ -1,4 +1,15 @@
-import { addBusinessDays, setHours, setMinutes, format, isWeekend, nextMonday } from "date-fns";
+import {
+  addBusinessDays,
+  addMinutes,
+  setHours,
+  setMinutes,
+  format,
+  isWeekend,
+  nextMonday,
+} from "date-fns";
+
+export const TEST_FOLLOW_UP_DELAY_SENTINEL = 0;
+export const TEST_FOLLOW_UP_DELAY_MINUTES = 10;
 
 export interface TimeOption {
   value: string; // "HH:mm" format
@@ -64,6 +75,37 @@ export function calculateFollowUpDate(
   }
 
   return result;
+}
+
+export function isMinuteTestDelay(delayValue: number): boolean {
+  return delayValue === TEST_FOLLOW_UP_DELAY_SENTINEL;
+}
+
+export function formatFollowUpDelay(delayValue: number): string {
+  return isMinuteTestDelay(delayValue)
+    ? "10 minutes apart (test)"
+    : `${delayValue} business days`;
+}
+
+export function calculateSequenceSendDate(
+  startDate: Date,
+  delayValue: number,
+  stepNumber: number,
+  sendHour: number,
+  sendMinute: number
+): Date {
+  if (isMinuteTestDelay(delayValue)) {
+    const result = addMinutes(startDate, stepNumber * TEST_FOLLOW_UP_DELAY_MINUTES);
+    result.setSeconds(0, 0);
+    return result;
+  }
+
+  return calculateFollowUpDate(
+    startDate,
+    delayValue * stepNumber,
+    sendHour,
+    sendMinute
+  );
 }
 
 export function ensureWeekday(date: Date): Date {
