@@ -10,6 +10,7 @@ const isPublicRoute = createRouteMatcher([
   "/pricing", // Public pricing page
   "/privacy", // Public privacy policy
   "/terms", // Public terms
+  "/blog(.*)", // Public blog pages
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
