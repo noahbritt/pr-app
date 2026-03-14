@@ -58,7 +58,7 @@ const statusConfig: Record<string, {
     bgColor: "bg-white/10",
   },
   reply_detected: {
-    label: "Reply Received",
+    label: "Cancelled — Reply Received",
     color: "text-indigo-300",
     icon: MessageSquare,
     bgColor: "bg-indigo-500/15",
@@ -88,6 +88,9 @@ function EmailCard({ email }: { email: Email }) {
   };
 
   const getTimeLabel = () => {
+    if (email.status === "reply_detected") {
+      return "Reply received — sequence stopped, email not sent";
+    }
     if (email.actual_sent_at) {
       const date = new Date(email.actual_sent_at);
       return `Sent ${format(date, "MMM d, yyyy 'at' h:mm a")}`;

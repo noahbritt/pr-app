@@ -12,10 +12,10 @@ function sanitizeSearchParam(raw: string): string {
 // Validation schema for creating a contact
 const createContactSchema = z.object({
   first_name: z.string().min(1, "First name is required").max(100),
-  last_name: z.string().min(1, "Last name is required").max(100),
+  last_name: z.string().max(100),
   email: z.string().email("Invalid email address").max(254),
   firm: z.string().min(1, "Firm is required").max(200),
-  title: z.string().min(1, "Title is required").max(200),
+  title: z.string().max(200),
   group_name: z.string().max(200).optional(),
   school: z.string().max(200).optional(),
   linkedin_url: z.string().url().max(500).optional().or(z.literal("")),

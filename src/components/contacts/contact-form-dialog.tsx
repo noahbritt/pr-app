@@ -35,10 +35,10 @@ import type { Contact } from "@/types/database";
 
 const baseContactSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().min(1, "Last name is required"),
+  last_name: z.string().max(100),
   email: z.string().email("Invalid email address"),
   firm: z.string().min(1, "Firm is required"),
-  title: z.string().min(1, "Title is required"),
+  title: z.string().max(200),
   group_name: z.string().optional(),
   school: z.string().optional(),
   linkedin_url: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -177,7 +177,7 @@ export function ContactFormDialog({
                 name="last_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Last Name *</FormLabel>
+                    <FormLabel>Last Name</FormLabel>
                     <FormControl>
                       <Input placeholder="Smith" {...field} />
                     </FormControl>
@@ -224,7 +224,7 @@ export function ContactFormDialog({
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Title *</FormLabel>
+                    <FormLabel>Title</FormLabel>
                     <FormControl>
                       <Input placeholder="Analyst" {...field} />
                     </FormControl>
