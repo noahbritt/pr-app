@@ -79,6 +79,15 @@ Generated from architecture review on 2026-03-13.
 **Where to start:** Add a `fetchFirmNews(firm, group?)` function in `src/lib/ai/` that calls a search API and returns top 3 headlines with dates. Pass results into the prompt as verified context. Fall back to no-news behavior if search fails or returns nothing relevant.
 **Depends on:** Nothing. Can be added independently of other TODOs.
 
+## Infra
+
+### TODO 16: Review Inngest cron intervals vs. plan limits
+**What:** Current cron intervals (sendFollowUps every 10min, checkReplies every 15min, cleanup daily) produce ~7,200 runs/month, exceeding Inngest's 5,000 free tier.
+**Why:** Either upgrade to Pro, or stretch intervals (e.g., 15min/30min) to stay under free tier at ~4,320 runs/month. UX impact is negligible for business-day email cadences.
+**Pros of stretching:** Stay on free tier longer. Cons: slightly delayed sends (15 min max vs 10 min max).
+**Where to start:** Check actual usage in Inngest dashboard. If mostly no-op runs, may already be fine. Otherwise adjust intervals in `inngest/functions.ts` or upgrade plan.
+**Depends on:** Nothing.
+
 ## UX
 
 ### TODO 15: Inline email editing in timeline
