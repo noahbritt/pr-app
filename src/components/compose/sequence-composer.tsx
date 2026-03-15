@@ -61,6 +61,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const [signatureText, setSignatureText] = useState<string>("");
   const [savedSignature, setSavedSignature] = useState<string>("");
   const [userName, setUserName] = useState<string>("");
+  const [gmailConnected, setGmailConnected] = useState<boolean | null>(null);
 
   const [followUpDelay, setFollowUpDelay] = useState(5);
   const [maxFollowUps, setMaxFollowUps] = useState(2);
@@ -93,6 +94,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
           const data = await response.json();
           const name = data.full_name || "";
           setUserName(name);
+          setGmailConnected(data.gmail_connected ?? false);
           const prefs = data.preferences as UserPreferences | null;
           const sig = prefs?.email_signature || `Best,\n${name || "Your Name"}`;
           setSignatureText(sig);
@@ -617,6 +619,17 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
         </div>
       </div>
 
+      {gmailConnected === false && (
+        <Alert className="border-yellow-500/50 bg-yellow-500/10">
+          <AlertDescription className="flex items-center justify-between">
+            <span>Gmail is not connected. You need to connect Gmail before sending emails.</span>
+            <Link href="/settings">
+              <Button size="sm" variant="outline">Connect Gmail</Button>
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left panel - Contact info & Settings */}
         <div className="space-y-6">
@@ -679,7 +692,6 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">10 minutes apart (test)</SelectItem>
                     {[3, 4, 5, 6, 7, 10, 14].map((days) => (
                       <SelectItem key={days} value={days.toString()}>
                         {days} business days
@@ -715,9 +727,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                 <ul className="list-disc list-inside space-y-1 text-white/50">
                   <li>Initial email sends immediately</li>
                   <li>
-                    {isMinuteTestDelay(followUpDelay)
-                      ? "Follow-ups send 10 minutes apart for testing"
-                      : `Follow-ups send every ${followUpDelay} business days (Mon–Fri only)`}
+                    {`Follow-ups send every ${followUpDelay} business days (Mon–Fri only)`}
                   </li>
                   <li>Sequence stops if they reply</li>
                 </ul>
@@ -813,11 +823,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                                     isMinuteTestDelay(followUpDelay) ? "h:mm a" : "EEE, MMM d"
                                   )}
                                 </Badge>
-                                {isMinuteTestDelay(followUpDelay) ? (
-                                  <span className="text-xs text-white/50">
-                                    Test mode uses automatic 10-minute scheduling
-                                  </span>
-                                ) : (
+                                {isMinuteTestDelay(followUpDelay) ? null : (
                                   <Select
                                     value={`${(emails[stepNumber]?.sendHour ?? 9).toString().padStart(2, "0")}:${(emails[stepNumber]?.sendMinute ?? 0).toString().padStart(2, "0")}`}
                                     onValueChange={(v) => {
@@ -1006,9 +1012,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               <p className="text-sm text-white/50">
                 Initial email will send immediately. Follow-ups will auto-send
                 {" "}
-                {isMinuteTestDelay(followUpDelay)
-                  ? "10 minutes apart for testing"
-                  : `every ${followUpDelay} business days (Mon–Fri)`}{" "}
+                {`every ${followUpDelay} business days (Mon–Fri)`}{" "}
                 unless they reply.
               </p>
             </div>
