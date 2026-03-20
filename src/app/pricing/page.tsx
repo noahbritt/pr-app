@@ -56,11 +56,12 @@ export default function PricingPage() {
             Pricing
           </p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            One plan. Unlimited networking.
+            Free to start. Built to land coffee chats.
           </h1>
           <p className="mt-6 text-lg text-white/60">
-            No credits, no per-email fees, no usage caps. Just one flat price
-            for everything you need to land coffee chats all recruiting season.
+            CoffeePing is in early access. Sign up free, start networking
+            today, and help us build the best tool for IB recruiting. Pro
+            features launching soon — early users get founding member pricing.
           </p>
         </div>
       </section>
@@ -144,11 +145,11 @@ export default function PricingPage() {
       <section className="border-t border-white/10 px-6 py-24 md:py-32">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            The cost of not networking is a lot more than $49.
+            Every week you wait is a week of coffee chats you didn&apos;t book.
           </h2>
           <p className="mt-6 text-lg text-white/60">
-            Every week you wait is a week of coffee chats you didn&apos;t book.
-            Start today.
+            Join the beta free. 20 contacts, 30 AI emails a month, and a
+            pipeline dashboard — enough to start landing coffee chats today.
           </p>
           <div className="mt-10">
             <Link

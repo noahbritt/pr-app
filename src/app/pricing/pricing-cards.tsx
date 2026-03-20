@@ -6,8 +6,8 @@ import { Check } from "lucide-react";
 import { PRICING_CONFIG } from "@/config/pricing";
 
 const FREE_FEATURES = [
-  "5 contacts",
-  "10 AI-generated emails per month",
+  "20 contacts",
+  "30 AI-generated emails per month",
   "Basic email editor",
   "Contact tracking dashboard",
 ];
@@ -37,6 +37,17 @@ export function PricingCards() {
 
   return (
     <div className="mx-auto max-w-5xl">
+      {/* Beta Banner */}
+      <div className="mb-8 rounded-xl border border-blue-500/30 bg-blue-500/10 px-6 py-4 text-center">
+        <p className="text-sm font-semibold text-blue-400">
+          Early Access Beta
+        </p>
+        <p className="mt-1 text-sm text-white/60">
+          We&apos;re building CoffeePing with our first users. Sign up now and get a
+          generous free tier — help shape the product and get founding member
+          perks when we launch Pro.
+        </p>
+      </div>
       <div className="grid gap-8 md:grid-cols-2">
         {/* Free Card */}
         <div className="flex flex-col rounded-2xl border border-white/10 bg-[#12121A] p-8">
@@ -45,7 +56,7 @@ export function PricingCards() {
                 <span className="text-5xl font-bold">$0</span>
           </div>
           <p className="mt-1 text-sm text-white/40">forever</p>
-          <p className="mt-4 text-white/60">Try before you commit</p>
+          <p className="mt-4 text-white/60">Enough to land your first coffee chats</p>
 
           <ul className="mt-8 space-y-3 flex-1">
             {FREE_FEATURES.map((feature) => (
@@ -85,7 +96,7 @@ export function PricingCards() {
         <div className="relative flex flex-col rounded-2xl border border-blue-500/40 bg-[#12121A] p-8 shadow-[0_0_40px_-12px_rgba(59,130,246,0.15)]">
           <div className="absolute -top-3 right-8">
             <span className="rounded-full bg-blue-500 px-3 py-1 text-xs font-semibold text-white">
-              BEST VALUE
+              COMING SOON
             </span>
           </div>
 
@@ -161,10 +172,10 @@ export function PricingCards() {
             href="/sign-up"
             className="mt-8 inline-flex h-12 items-center justify-center rounded-lg bg-blue-500 text-base font-medium text-white transition-colors hover:bg-blue-400"
           >
-            Start Pro
+            Join the Beta Free
           </Link>
           <p className="mt-3 text-center text-xs text-white/40">
-            {PRICING_CONFIG.trialDays}-day free trial &middot; Cancel anytime
+            Pro launching soon &middot; Beta users get founding member pricing
           </p>
         </div>
       </div>
