@@ -25,12 +25,13 @@ export function PricingCards() {
         </div>
 
         <h3 className="text-lg font-semibold">Beta</h3>
-        <div className="mt-4 flex items-baseline gap-1">
+        <div className="mt-4 flex items-baseline gap-2">
           <span className="text-5xl font-bold">Free</span>
+          <span className="text-lg font-medium text-white/40">during beta</span>
         </div>
         <p className="mt-2 text-white/60">
-          Everything you need to start landing coffee chats — on us while we
-          build.
+          Everything unlimited while we build — this won&apos;t last forever.
+          Get in now and lock in founding member pricing when Pro launches.
         </p>
 
         <ul className="mt-8 space-y-3 flex-1">

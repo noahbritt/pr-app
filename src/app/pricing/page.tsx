@@ -148,16 +148,16 @@ export default function PricingPage() {
             Every week you wait is a week of coffee chats you didn&apos;t book.
           </h2>
           <p className="mt-6 text-lg text-white/60">
-            Join the beta free. Unlimited contacts, unlimited AI emails,
-            and a full pipeline dashboard — everything you need to start
-            landing coffee chats today.
+            Everything is free and unlimited during the beta. When Pro
+            launches, early users get founding member pricing — but only if
+            you&apos;re already in.
           </p>
           <div className="mt-10">
             <Link
               href="/sign-up"
               className="inline-flex h-14 items-center rounded-lg bg-blue-500 px-10 text-lg font-medium text-white transition-colors hover:bg-blue-400"
             >
-              Get Started Free
+              Join the Beta Free
             </Link>
           </div>
         </div>
