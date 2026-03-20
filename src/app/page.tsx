@@ -123,7 +123,7 @@ export default async function Home() {
             </a>
           </div>
           <p className="mt-6 text-sm text-white/40">
-            No credit card required &middot; Free forever on the basic plan
+            No credit card required &middot; Free &amp; unlimited during beta
           </p>
         </div>
       </section>
@@ -268,9 +268,9 @@ export default async function Home() {
             </p>
             <p>We think that&apos;s backwards.</p>
             <p>
-              CoffeePing Pro gives you unlimited everything — unlimited contacts,
-              unlimited AI emails, unlimited follow-up sequences. One flat price.
-              Use it as much as you need. The only thing you should be counting
+              During the beta, CoffeePing gives you unlimited everything —
+              unlimited contacts, unlimited AI emails, unlimited follow-up
+              sequences. Completely free. The only thing you should be counting
               is coffee chats booked.
             </p>
           </div>
@@ -331,12 +331,12 @@ export default async function Home() {
               href="/sign-up"
               className="inline-flex h-14 items-center rounded-lg bg-blue-500 px-10 text-lg font-medium text-white transition-colors hover:bg-blue-400"
             >
-              Get Started Free
+              Join the Beta Free
             </Link>
           </div>
           <p className="mt-6 text-sm text-white/40">
-            Free plan available &middot; No credit card required &middot; Set up
-            in under 3 minutes
+            Free &amp; unlimited during beta &middot; No credit card required
+            &middot; Set up in under 3 minutes
           </p>
         </div>
       </section>
