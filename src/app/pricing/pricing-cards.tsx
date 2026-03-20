@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 const BETA_FEATURES = [
   "20 contacts",
-  "30 AI-generated emails per month",
+  "50 AI-generated emails per month",
   "AI-personalized emails that sound like you wrote them",
   "Send from your real Gmail — no weird footers",
   "Automated follow-up sequences",

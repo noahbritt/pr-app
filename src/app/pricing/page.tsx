@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Is CoffeePing really free?",
-    a: "Yes. During the beta you get 20 contacts, 30 AI emails per month, automated follow-ups, and full pipeline tracking — no credit card required. We\u2019re building CoffeePing with our first users and your feedback is more valuable than your money right now. When we launch paid plans, beta users will get founding member pricing.",
+    a: "Yes. During the beta you get 20 contacts, 50 AI emails per month, automated follow-ups, and full pipeline tracking — no credit card required. We\u2019re building CoffeePing with our first users and your feedback is more valuable than your money right now. When we launch paid plans, beta users will get founding member pricing.",
   },
   {
     q: "What\u2019s a \u2018founding member\u2019?",
-    a: "Anyone who signs up during the beta. When we launch Pro (unlimited contacts, unlimited emails, and more), founding members get a permanent discount as a thank-you for helping us build the product. The earlier you join, the better the deal.",
+    a: "Anyone who signs up during the beta. When we launch Pro (unlimited contacts, unlimited emails, and more), it\u2019ll be $49 for a full recruiting season. Founding members get a permanent discount on that as a thank-you for helping us build the product. The earlier you join, the better the deal.",
   },
   {
     q: "Why don\u2019t you use credits like other tools?",
@@ -148,7 +148,7 @@ export default function PricingPage() {
             Every week you wait is a week of coffee chats you didn&apos;t book.
           </h2>
           <p className="mt-6 text-lg text-white/60">
-            Join the beta free. 20 contacts, 30 AI emails a month, and a
+            Join the beta free. 20 contacts, 50 AI emails a month, and a
             pipeline dashboard — enough to start landing coffee chats today.
           </p>
           <div className="mt-10">
