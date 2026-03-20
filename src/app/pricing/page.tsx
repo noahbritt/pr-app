@@ -6,25 +6,25 @@ import { MarketingNav } from "@/components/marketing/marketing-nav";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "One plan. Unlimited networking. No credits, no per-email fees, no usage caps. Just one flat price for everything you need to land coffee chats all recruiting season.",
+    "Free during beta. AI-personalized cold emails, automated follow-ups, and pipeline tracking — everything you need to land coffee chats for IB recruiting.",
 };
 
 const FAQ = [
   {
-    q: "What\u2019s the Season Pass?",
-    a: "It\u2019s 4 months of Pro access for a one-time payment of $49. Most students only need CoffeePing during their active recruiting window — typically August through November for full-time recruiting, or January through April for summer analyst roles. The Season Pass covers you for the entire cycle without worrying about monthly charges.",
+    q: "Is CoffeePing really free?",
+    a: "Yes. During the beta you get 20 contacts, 30 AI emails per month, automated follow-ups, and full pipeline tracking — no credit card required. We\u2019re building CoffeePing with our first users and your feedback is more valuable than your money right now. When we launch paid plans, beta users will get founding member pricing.",
+  },
+  {
+    q: "What\u2019s a \u2018founding member\u2019?",
+    a: "Anyone who signs up during the beta. When we launch Pro (unlimited contacts, unlimited emails, and more), founding members get a permanent discount as a thank-you for helping us build the product. The earlier you join, the better the deal.",
   },
   {
     q: "Why don\u2019t you use credits like other tools?",
     a: "Because we don\u2019t think you should have to count emails during the most important networking period of your career. Credits create anxiety and force you to second-guess every action. We\u2019d rather you send one more email than hold back because you\u2019re rationing credits.",
   },
   {
-    q: "What happens to my data when my plan expires?",
-    a: "Your contacts and email history stay in your account and you can access them on the Free plan. You just won\u2019t be able to use automated sequences or generate new AI emails beyond the free tier limits. You can export all your data anytime — it\u2019s your data, not ours.",
-  },
-  {
-    q: "Do you offer refunds?",
-    a: "Yes. If you\u2019re not satisfied within the first 14 days, we\u2019ll refund you in full — no questions asked.",
+    q: "What happens to my data?",
+    a: "Your contacts and email history are yours. You can export all your data anytime as JSON, and you can delete your account and revoke all access whenever you want. We never read or store your email content.",
   },
   {
     q: "Is my Gmail account safe?",
@@ -70,12 +70,12 @@ export default function PricingPage() {
       <section className="px-6 pb-16 md:pb-20">
         <div className="mx-auto max-w-4xl">
           <h3 className="mb-8 text-center text-xl font-semibold tracking-tight text-white/90">
-            What $49 actually gets you
+            What CoffeePing does for your recruiting
           </h3>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-center">
               <p className="text-2xl font-bold text-blue-400 sm:text-3xl">
-                50 &rarr; 8-12
+                20 &rarr; 4-5
               </p>
               <p className="mt-1 text-xs font-medium uppercase tracking-wider text-white/40">
                 contacts &rarr; coffee chats
@@ -98,13 +98,13 @@ export default function PricingPage() {
             </div>
             <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-center">
               <p className="text-2xl font-bold text-blue-400 sm:text-3xl">
-                $49 total
+                $0
               </p>
               <p className="mt-1 text-xs font-medium uppercase tracking-wider text-white/40">
-                one flat payment
+                during beta
               </p>
               <p className="mt-3 text-sm leading-relaxed text-white/50">
-                For the entire recruiting cycle. No monthly fees, no credits, no
+                Free while we build. No credit card, no trial clock, no
                 surprises.
               </p>
             </div>
