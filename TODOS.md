@@ -98,6 +98,30 @@ Generated from architecture review on 2026-03-13.
 **Where to start:** Create `PATCH /api/emails/[id]` that updates `body_draft`, `subject`, and syncs the Gmail draft via `updateDraft()`. Then replace the read-only body display in `email-timeline.tsx` with an editable form for approved emails.
 **Depends on:** TODO 7 (composer split) would make it easier to reuse the email form component.
 
+## Growth (post-beta-validation)
+
+These are blocked until 5-10 real users have validated the core flow end-to-end.
+
+### TODO 17: Build referral tracking (`?ref=` param)
+**What:** Read `ref` query param on signup, store on user record, surface in a simple admin view.
+**Why:** Needed before creator outreach (Phase 2) so we know which creators actually drive signups and can pay them affiliate commissions when Pro launches.
+**Pros:** Trivial to build now, critical data for growth decisions later.
+**Cons:** Minimal.
+**Where to start:** Read `ref` from URL on `/sign-up`, pass through Clerk signup, store on user record in Supabase. Add a simple query to see signups by ref source.
+**Depends on:** Nothing, but should be done before Phase 2 creator outreach.
+
+### TODO 18: Creator partnership outreach
+**What:** DM 25-30 finance recruiting creators (5K-50K followers) on TikTok, YouTube, LinkedIn offering free access + founding partner status + future affiliate deal (40% of Pro conversions).
+**Why:** Creators have the exact audience we want and will create content about CoffeePing for free if the tool is genuinely useful to their viewers.
+**Where to start:** Search TikTok/YouTube for #investmentbanking, #ibrecruiting, #financecareers. Track in a spreadsheet. Send all DMs in one sitting. Bump non-responders once after 3-4 days.
+**Depends on:** TODO 17 (referral tracking). Also requires 5-10 validated beta users first — don't burn creator trust on a broken product.
+
+### TODO 19: Self-posting content pipeline
+**What:** Create faceless screen recording content with AI voiceover, post 1/day for 30 days on TikTok → auto-distribute to YouTube Shorts, IG Reels, LinkedIn via Repurpose.io.
+**Why:** Builds a long-term organic content channel. Most videos flop but 2-3 will hit — that's how the algorithm works.
+**Where to start:** Create dedicated social accounts. Set up ElevenLabs for voiceover and Repurpose.io for cross-posting. Batch-produce a week of screen recordings in one sitting. Formats: email generation demos, before/after comparisons, response rate data, cold email hot takes.
+**Depends on:** Nothing technically, but more impactful after TODO 18 (creators provide initial social proof).
+
 ## Testing
 
 ### TODO 11: Set up Vitest + security-first test suite
