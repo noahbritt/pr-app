@@ -29,7 +29,8 @@ export function AppShell({ children }: AppShellProps) {
         const user = await response.json();
         const prefs = user.preferences;
         const isOnboarded =
-          prefs?.onboarding_completed === true || !!prefs?.school;
+          prefs?.onboarding_completed === true ||
+          (user.gmail_connected === true && Boolean(prefs?.email_signature?.trim()));
         if (!isOnboarded) {
           router.replace("/onboarding");
           return;

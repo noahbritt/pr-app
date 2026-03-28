@@ -74,6 +74,22 @@ export function OnboardingWizard() {
   const [gmailConnected, setGmailConnected] = useState(false);
   const [signature, setSignature] = useState("");
 
+  const getStartingStep = (userData: UserData): number => {
+    if (userData.gmail_connected) {
+      return 2;
+    }
+
+    const hasSavedProfile = Boolean(
+      userData.full_name?.trim() ||
+        userData.preferences?.school?.trim() ||
+        userData.preferences?.graduation_year?.trim() ||
+        userData.preferences?.major?.trim() ||
+        userData.preferences?.background_summary?.trim()
+    );
+
+    return hasSavedProfile ? 1 : 0;
+  };
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -111,6 +127,7 @@ export function OnboardingWizard() {
 
         setGmailConnected(userData.gmail_connected);
         setSignature(userData.preferences?.email_signature || "");
+        setStep(getStartingStep(userData));
       } catch (error) {
         console.error("Error fetching user:", error);
         toast.error("Failed to load user data");
@@ -126,6 +143,7 @@ export function OnboardingWizard() {
   useEffect(() => {
     if (searchParams.get("gmail_connected") === "true") {
       setGmailConnected(true);
+      setStep(2);
       toast.success("Gmail connected successfully!");
     }
     const error = searchParams.get("error");
