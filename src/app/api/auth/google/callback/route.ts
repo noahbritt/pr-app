@@ -4,6 +4,26 @@ import { exchangeCodeForTokens } from "@/lib/gmail/client";
 import { getOrCreateUser, updateUserGoogleTokens } from "@/lib/auth";
 import { verifyAndDecodeState } from "@/lib/security/oauth-state";
 
+function resolveRedirectBase(request: NextRequest, stateFrom?: string): "/onboarding" | "/settings" {
+  if (stateFrom === "onboarding") {
+    return "/onboarding";
+  }
+
+  const cookieFrom = request.cookies.get("oauth_from")?.value;
+  return cookieFrom === "onboarding" ? "/onboarding" : "/settings";
+}
+
+function redirectWithFlowContext(
+  request: NextRequest,
+  path: string,
+  stateFrom?: string
+) {
+  const redirectBase = resolveRedirectBase(request, stateFrom);
+  const response = NextResponse.redirect(new URL(`${redirectBase}${path}`, request.url));
+  response.cookies.delete("oauth_from");
+  return response;
+}
+
 // GET /api/auth/google/callback - Handle OAuth callback
 export async function GET(request: NextRequest) {
   try {
@@ -21,9 +41,7 @@ export async function GET(request: NextRequest) {
 
     // State is required — reject if missing
     if (!state) {
-      return NextResponse.redirect(
-        new URL("/settings?error=missing_state", request.url)
-      );
+      return redirectWithFlowContext(request, "?error=missing_state");
     }
 
     // Verify HMAC-signed state and extract payload
@@ -33,55 +51,37 @@ export async function GET(request: NextRequest) {
       from = stateData.from;
 
       if (stateData.clerkId !== clerkId) {
-        const redirectBase = stateData.from === "onboarding" ? "/onboarding" : "/settings";
-        return NextResponse.redirect(
-          new URL(`${redirectBase}?error=state_mismatch`, request.url)
-        );
+        return redirectWithFlowContext(request, "?error=state_mismatch", stateData.from);
       }
 
       // Check if state is not too old (5 minutes)
       if (Date.now() - stateData.timestamp > 5 * 60 * 1000) {
-        const redirectBase = stateData.from === "onboarding" ? "/onboarding" : "/settings";
-        return NextResponse.redirect(
-          new URL(`${redirectBase}?error=state_expired`, request.url)
-        );
+        return redirectWithFlowContext(request, "?error=state_expired", stateData.from);
       }
     } catch {
-      return NextResponse.redirect(
-        new URL("/settings?error=invalid_state", request.url)
-      );
+      return redirectWithFlowContext(request, "?error=invalid_state", from);
     }
-
-    const redirectBase = from === "onboarding" ? "/onboarding" : "/settings";
 
     if (error) {
       console.error("OAuth error:", error);
-      return NextResponse.redirect(
-        new URL(`${redirectBase}?error=oauth_${error}`, request.url)
-      );
+      return redirectWithFlowContext(request, `?error=oauth_${error}`, from);
     }
 
     if (!code) {
-      return NextResponse.redirect(
-        new URL(`${redirectBase}?error=no_code`, request.url)
-      );
+      return redirectWithFlowContext(request, "?error=no_code", from);
     }
 
     // Exchange code for tokens
     const tokens = await exchangeCodeForTokens(code);
 
     if (!tokens.access_token) {
-      return NextResponse.redirect(
-        new URL(`${redirectBase}?error=no_token`, request.url)
-      );
+      return redirectWithFlowContext(request, "?error=no_token", from);
     }
 
     // Get or create user
     const user = await getOrCreateUser();
     if (!user) {
-      return NextResponse.redirect(
-        new URL(`${redirectBase}?error=user_not_found`, request.url)
-      );
+      return redirectWithFlowContext(request, "?error=user_not_found", from);
     }
 
     // Save tokens to database (encrypted via updateUserGoogleTokens)
@@ -92,19 +92,13 @@ export async function GET(request: NextRequest) {
     );
 
     if (!saved) {
-      return NextResponse.redirect(
-        new URL(`${redirectBase}?error=save_failed`, request.url)
-      );
+      return redirectWithFlowContext(request, "?error=save_failed", from);
     }
 
     // Redirect with success message
-    return NextResponse.redirect(
-      new URL(`${redirectBase}?gmail_connected=true`, request.url)
-    );
+    return redirectWithFlowContext(request, "?gmail_connected=true", from);
   } catch (error) {
     console.error("Error in OAuth callback:", error);
-    return NextResponse.redirect(
-      new URL("/settings?error=callback_failed", request.url)
-    );
+    return redirectWithFlowContext(request, "?error=callback_failed");
   }
 }

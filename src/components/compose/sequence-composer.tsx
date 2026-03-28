@@ -103,7 +103,7 @@ function normalizeFollowUpDelay(value: number | null | undefined): number {
     return DEFAULT_FOLLOW_UP_DELAY;
   }
 
-  return Math.max(0, Math.trunc(parsed));
+  return Math.max(1, Math.trunc(parsed));
 }
 
 function normalizeEmailDrafts(value: unknown): EmailDraft[] | null {

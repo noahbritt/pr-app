@@ -17,8 +17,16 @@ export async function GET(request: NextRequest) {
     const state = createSignedState({ clerkId, timestamp: Date.now(), from });
 
     const authUrl = getGoogleAuthUrl(state);
+    const response = NextResponse.redirect(authUrl);
+    response.cookies.set("oauth_from", from === "onboarding" ? "onboarding" : "settings", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 10 * 60,
+    });
 
-    return NextResponse.redirect(authUrl);
+    return response;
   } catch (error) {
     console.error("Error starting OAuth flow:", error);
     return NextResponse.json(
