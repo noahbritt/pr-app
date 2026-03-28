@@ -125,10 +125,6 @@ function EmailCard({ email, contactId, sequencePaused }: { email: Email; contact
   };
 
   const body = email.body_final || email.body_draft;
-  const bodyPreview =
-    body && body.trim().length > 0
-      ? body
-      : "Email content is stored in your Gmail draft/sent folder and is not persisted in CoffeePing.";
 
   return (
     <div className="relative pl-8">

@@ -60,7 +60,7 @@ function extractEmailPayload(rawText: string): GeneratedEmail {
   throw new Error("Failed to parse AI response");
 }
 
-const SYSTEM_PROMPT = `You are an expert at writing networking emails for college students trying to break into investment banking.
+const SYSTEM_PROMPT = `You are an expert at writing polished, high-credibility networking emails for career outreach in finance.
 
 FINANCE ROLE TAXONOMY RULES:
 - Investment banking, M&A advisory, capital markets, and industry coverage roles at banks are SELL-SIDE roles.
@@ -77,6 +77,15 @@ CRITICAL — FACTUAL ACCURACY RULE:
 - Stick to facts you can verify from the provided context: the recipient's name, title, firm, group, school, and any personalization flags the user explicitly provided.
 - When in doubt, use the recipient's role/group/firm as the personalization anchor (e.g., "your work in TMT at HSBC") rather than fabricating external events.
 - A generic but honest email is ALWAYS better than a specific but fabricated one. Fabricated claims destroy credibility instantly.
+
+SENDER CONTEXT DISCIPLINE:
+- Treat the sender's background summary as the primary description of who they are.
+- School, major, and graduation year are supporting facts, not mandatory talking points.
+- Do NOT describe the sender as a student, alumnus, or alum unless the provided sender context clearly supports that wording.
+- Do NOT mention the sender's graduation year unless it is explicitly useful and natural. In most cases, omit it.
+- Do NOT infer a shared school, alumni relationship, hometown, mutual connection, or other commonality unless it is explicitly supported by the provided context or personalization flags.
+- If the recipient's school is unknown or different, do NOT imply any school-based connection.
+- If sender context is limited, default to neutral professional wording rather than inventing identity details.
 
 FOR INITIAL OUTREACH EMAILS:
 - Keep it to 4-6 sentences maximum
@@ -244,19 +253,32 @@ function enforceFinanceTerminology(email: GeneratedEmail, contact: Contact): Gen
 }
 
 function buildProfessionalOpening(contact: Contact, userPreferences: UserPreferences): string {
-  const senderIntro = userPreferences.school
-    ? userPreferences.major
-      ? `I'm a ${userPreferences.major} major at ${userPreferences.school}`
-      : `I'm a student at ${userPreferences.school}`
-    : userPreferences.major
-      ? `I'm a ${userPreferences.major} major`
-      : "I'm a student interested in investment banking";
+  const backgroundSummary = userPreferences.background_summary?.trim();
+  const senderIntro = backgroundSummary
+    ? backgroundSummary.replace(/[.!?\s]+$/, "")
+    : userPreferences.school
+      ? userPreferences.major
+        ? `I'm studying ${userPreferences.major} at ${userPreferences.school}`
+        : `I'm currently at ${userPreferences.school}`
+      : userPreferences.major
+        ? `My background is in ${userPreferences.major}`
+        : "I'm exploring opportunities in finance";
 
   const roleAnchor = contact.group_name
     ? `your role in ${contact.group_name} at ${contact.firm}`
     : `your role at ${contact.firm}`;
 
   return `${senderIntro}, and I wanted to reach out because of ${roleAnchor}.`;
+}
+
+function normalizeTextForMatch(value: string | null | undefined): string {
+  return (value || "").trim().toLowerCase();
+}
+
+function hasVerifiedSharedSchool(contact: Contact, userPreferences: UserPreferences): boolean {
+  const senderSchool = normalizeTextForMatch(userPreferences.school);
+  const recipientSchool = normalizeTextForMatch(contact.school);
+  return Boolean(senderSchool && recipientSchool && senderSchool === recipientSchool);
 }
 
 function enforceProfessionalTone(
@@ -310,6 +332,73 @@ function enforceProfessionalTone(
   };
 }
 
+function enforceSenderContextAccuracy(
+  email: GeneratedEmail,
+  contact: Contact,
+  userPreferences: UserPreferences,
+  stepNumber: number
+): GeneratedEmail {
+  if (stepNumber > 0) {
+    return email;
+  }
+
+  const lines = email.body.split("\n");
+  const greetingLine = lines[0]?.trim().startsWith("Hi ") ? lines[0] : null;
+  const bodyContent = greetingLine ? lines.slice(1).join("\n").trim() : email.body.trim();
+  const sentences = bodyContent
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+  if (sentences.length === 0) {
+    return email;
+  }
+
+  const firstSentence = sentences[0];
+  const safeOpening = buildProfessionalOpening(contact, userPreferences);
+  const backgroundSummary = userPreferences.background_summary?.trim().toLowerCase() || "";
+  const sharedSchoolAllowed = hasVerifiedSharedSchool(contact, userPreferences);
+
+  const invalidSchoolInference =
+    !sharedSchoolAllowed &&
+    [
+      /also at /i,
+      /fellow (student|alum|alumnus|alumna)/i,
+      /shared (school|alma mater)/i,
+      /we both (attended|went to|studied at)/i,
+      /as someone also at /i,
+      /as a fellow /i,
+    ].some((pattern) => pattern.test(firstSentence));
+
+  const graduationYear = userPreferences.graduation_year?.trim();
+  const graduationYearWasExplicit =
+    Boolean(graduationYear) && backgroundSummary.includes(graduationYear!.toLowerCase());
+  const forcedGraduationYear =
+    Boolean(graduationYear) &&
+    !graduationYearWasExplicit &&
+    [
+      new RegExp(`\\bclass of\\s+${graduationYear}\\b`, "i"),
+      new RegExp(`\\bgraduating in\\s+${graduationYear}\\b`, "i"),
+      new RegExp(`\\bgraduate(?:s|d)?\\s+in\\s+${graduationYear}\\b`, "i"),
+      new RegExp(`\\b${graduationYear.replace(/^20/, "'")}\\b`, "i"),
+    ].some((pattern) => pattern.test(firstSentence));
+
+  if (!invalidSchoolInference && !forcedGraduationYear) {
+    return email;
+  }
+
+  sentences[0] = safeOpening;
+
+  const rebuiltBody = greetingLine
+    ? [greetingLine, "", sentences.join(" ")].join("\n")
+    : sentences.join(" ");
+
+  return {
+    subject: email.subject,
+    body: rebuiltBody,
+  };
+}
+
 export async function generateEmail(
   params: GenerateEmailParams
 ): Promise<GeneratedEmail> {
@@ -350,18 +439,42 @@ export async function generateEmail(
   const emailType =
     stepNumber === 0 ? "initial outreach" : `follow-up #${stepNumber}`;
 
+  const senderContextLines = [
+    userPreferences.background_summary?.trim()
+      ? `- Background summary: ${userPreferences.background_summary.trim()}`
+      : null,
+    userPreferences.school?.trim()
+      ? `- School: ${userPreferences.school.trim()}`
+      : null,
+    userPreferences.graduation_year?.trim()
+      ? `- Graduation year: ${userPreferences.graduation_year.trim()}`
+      : null,
+    userPreferences.major?.trim()
+      ? `- Major: ${userPreferences.major.trim()}`
+      : null,
+  ].filter(Boolean);
+
+  const recipientContextLines = [
+    `- Name: ${contact.first_name} ${contact.last_name}`,
+    `- Title: ${contact.title} at ${contact.firm}${contact.group_name ? `, ${contact.group_name}` : ""}`,
+    contact.school?.trim() ? `- School: ${contact.school.trim()}` : null,
+  ].filter(Boolean);
+
   let userPrompt = `Generate a ${emailType} email from ${userName} to ${contact.first_name} ${contact.last_name}.
 
 Sender context:
-- School: ${userPreferences.school || "Not specified"}
-- Year: ${userPreferences.graduation_year || "Not specified"}
-- Major: ${userPreferences.major || "Not specified"}
-- Background: ${userPreferences.background_summary || "College student interested in investment banking"}
+${senderContextLines.length > 0 ? senderContextLines.join("\n") : "- No structured sender background was provided. Use neutral professional wording and do not invent identity details."}
 
 Recipient context:
-- Name: ${contact.first_name} ${contact.last_name}
-- Title: ${contact.title} at ${contact.firm}${contact.group_name ? `, ${contact.group_name}` : ""}
-- School: ${contact.school || "Unknown"}`;
+${recipientContextLines.join("\n")}`;
+
+  userPrompt += `
+
+Context discipline:
+- Use the sender's background summary, if present, as the main source of identity.
+- Do not call the sender a student, alum, or alumnus unless the provided sender context clearly supports it.
+- Do not mention the sender's graduation year unless it is clearly useful and sounds natural.
+- Do not imply a shared school or alumni connection unless both schools are explicitly provided and match, or a personalization flag states it.`;
 
   if (flagsDescription) {
     userPrompt += `\n\nPersonalization flags:\n${flagsDescription}`;
@@ -429,8 +542,13 @@ Final follow-up guidelines:
   // Parse the JSON response
   try {
     const parsed = extractEmailPayload(textContent.text);
-    return enforceProfessionalTone(
-      enforceFinanceTerminology(parsed, contact),
+    return enforceSenderContextAccuracy(
+      enforceProfessionalTone(
+        enforceFinanceTerminology(parsed, contact),
+        contact,
+        userPreferences,
+        stepNumber
+      ),
       contact,
       userPreferences,
       stepNumber

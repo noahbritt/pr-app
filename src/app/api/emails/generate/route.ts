@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
       contact,
       contextFlags: contact.context_flags || [],
       userPreferences,
-      userName: user.full_name || "Student",
+      userName: user.full_name || "the sender",
       stepNumber,
       previousEmails,
       feedback,

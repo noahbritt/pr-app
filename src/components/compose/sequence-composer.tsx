@@ -51,6 +51,128 @@ interface SequenceComposerProps {
   contactId: string;
 }
 
+const MAX_FOLLOW_UPS = 5;
+const DEFAULT_FOLLOW_UP_DELAY = 5;
+const DEFAULT_MAX_FOLLOW_UPS = 2;
+const DEFAULT_ACTIVE_TAB = "0";
+const FOLLOW_UP_DELAY_OPTIONS = [3, 4, 5, 6, 7, 10, 14];
+const DRAFT_STORAGE_VERSION = 1;
+
+interface StoredSequenceDraftState {
+  version: number;
+  emails: EmailDraft[];
+  followUpDelay: number;
+  maxFollowUps: number;
+  activeTab: string;
+  signatureText: string;
+}
+
+function createDefaultDrafts(): EmailDraft[] {
+  return Array.from({ length: MAX_FOLLOW_UPS + 1 }, (_, index) => {
+    if (index === 0) {
+      return { subject: "", body: "", approved: false, sendHour: 9, sendMinute: 0 };
+    }
+
+    const sendTime = randomBusinessTime();
+    return {
+      subject: "",
+      body: "",
+      approved: false,
+      sendHour: sendTime.hour,
+      sendMinute: sendTime.minute,
+    };
+  });
+}
+
+function getDraftStorageKey(contactId: string): string {
+  return `coffeeping:sequence-drafts:${contactId}`;
+}
+
+function normalizeMaxFollowUps(value: number | null | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_MAX_FOLLOW_UPS;
+  }
+
+  return Math.min(MAX_FOLLOW_UPS, Math.max(1, Math.trunc(parsed)));
+}
+
+function normalizeFollowUpDelay(value: number | null | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_FOLLOW_UP_DELAY;
+  }
+
+  return Math.max(0, Math.trunc(parsed));
+}
+
+function normalizeEmailDrafts(value: unknown): EmailDraft[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const defaults = createDefaultDrafts();
+  const normalized = defaults.map((fallback, index) => {
+    const candidate = value[index];
+    if (!candidate || typeof candidate !== "object") {
+      return fallback;
+    }
+
+    const draft = candidate as Partial<EmailDraft>;
+    return {
+      subject: typeof draft.subject === "string" ? draft.subject : fallback.subject,
+      body: typeof draft.body === "string" ? draft.body : fallback.body,
+      approved: typeof draft.approved === "boolean" ? draft.approved : fallback.approved,
+      sendHour:
+        typeof draft.sendHour === "number" && Number.isInteger(draft.sendHour)
+          ? draft.sendHour
+          : fallback.sendHour,
+      sendMinute:
+        typeof draft.sendMinute === "number" && Number.isInteger(draft.sendMinute)
+          ? draft.sendMinute
+          : fallback.sendMinute,
+    };
+  });
+
+  return normalized;
+}
+
+function loadStoredDraftState(contactId: string): StoredSequenceDraftState | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(getDraftStorageKey(contactId));
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw) as Partial<StoredSequenceDraftState>;
+    if (parsed.version !== DRAFT_STORAGE_VERSION) {
+      return null;
+    }
+
+    const emails = normalizeEmailDrafts(parsed.emails);
+    if (!emails) {
+      return null;
+    }
+
+    return {
+      version: DRAFT_STORAGE_VERSION,
+      emails,
+      followUpDelay: normalizeFollowUpDelay(parsed.followUpDelay),
+      maxFollowUps: normalizeMaxFollowUps(parsed.maxFollowUps),
+      activeTab:
+        typeof parsed.activeTab === "string" ? parsed.activeTab : DEFAULT_ACTIVE_TAB,
+      signatureText:
+        typeof parsed.signatureText === "string" ? parsed.signatureText : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const router = useRouter();
   const [contact, setContact] = useState<ContactWithSequence | null>(null);
@@ -60,12 +182,13 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const [isResuming, setIsResuming] = useState(false);
   const [signatureText, setSignatureText] = useState<string>("");
   const [savedSignature, setSavedSignature] = useState<string>("");
-  const [userName, setUserName] = useState<string>("");
   const [gmailConnected, setGmailConnected] = useState<boolean | null>(null);
+  const [hasLoadedStoredDrafts, setHasLoadedStoredDrafts] = useState(false);
+  const [hasRestoredStoredDrafts, setHasRestoredStoredDrafts] = useState(false);
 
-  const [followUpDelay, setFollowUpDelay] = useState(5);
-  const [maxFollowUps, setMaxFollowUps] = useState(2);
-  const [activeTab, setActiveTab] = useState("0");
+  const [followUpDelay, setFollowUpDelay] = useState(DEFAULT_FOLLOW_UP_DELAY);
+  const [maxFollowUps, setMaxFollowUps] = useState(DEFAULT_MAX_FOLLOW_UPS);
+  const [activeTab, setActiveTab] = useState(DEFAULT_ACTIVE_TAB);
 
   const timeOptions = generateTimeOptions();
 
@@ -73,17 +196,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
   const [existingSequence, setExistingSequence] = useState<ExistingSequence | null>(null);
 
   // Email drafts for initial + follow-ups (each follow-up gets its own random send time)
-  const [emails, setEmails] = useState<EmailDraft[]>(() => {
-    const t1 = randomBusinessTime();
-    const t2 = randomBusinessTime();
-    const t3 = randomBusinessTime();
-    return [
-      { subject: "", body: "", approved: false, sendHour: 9, sendMinute: 0 },
-      { subject: "", body: "", approved: false, sendHour: t1.hour, sendMinute: t1.minute },
-      { subject: "", body: "", approved: false, sendHour: t2.hour, sendMinute: t2.minute },
-      { subject: "", body: "", approved: false, sendHour: t3.hour, sendMinute: t3.minute },
-    ];
-  });
+  const [emails, setEmails] = useState<EmailDraft[]>(createDefaultDrafts);
 
   // Fetch user profile (for signature + name)
   useEffect(() => {
@@ -93,19 +206,22 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
         if (response.ok) {
           const data = await response.json();
           const name = data.full_name || "";
-          setUserName(name);
           setGmailConnected(data.gmail_connected ?? false);
           const prefs = data.preferences as UserPreferences | null;
           const sig = prefs?.email_signature || `Best,\n${name || "Your Name"}`;
-          setSignatureText(sig);
           setSavedSignature(prefs?.email_signature || "");
+          setSignatureText((current) => (hasRestoredStoredDrafts ? current : sig));
+          if (!hasRestoredStoredDrafts && !existingSequence) {
+            setFollowUpDelay(normalizeFollowUpDelay(prefs?.default_follow_up_delay));
+            setMaxFollowUps(normalizeMaxFollowUps(prefs?.max_follow_ups));
+          }
         }
       } catch {
         // Non-critical — signature will fall back to generic
       }
     };
     fetchUser();
-  }, []);
+  }, [existingSequence, hasRestoredStoredDrafts]);
 
   // Fetch contact data
   useEffect(() => {
@@ -152,6 +268,70 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
     fetchContact();
   }, [contactId, router]);
+
+  useEffect(() => {
+    if (isLoading) {
+      return;
+    }
+
+    if (existingSequence) {
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(getDraftStorageKey(contactId));
+      }
+      setHasLoadedStoredDrafts(true);
+      setHasRestoredStoredDrafts(false);
+      return;
+    }
+
+    const storedDrafts = loadStoredDraftState(contactId);
+    if (storedDrafts) {
+      setEmails(storedDrafts.emails);
+      setFollowUpDelay(storedDrafts.followUpDelay);
+      setMaxFollowUps(storedDrafts.maxFollowUps);
+      setActiveTab(storedDrafts.activeTab);
+      if (storedDrafts.signatureText.trim()) {
+        setSignatureText(storedDrafts.signatureText);
+      }
+      setHasRestoredStoredDrafts(true);
+    }
+
+    setHasLoadedStoredDrafts(true);
+  }, [contactId, existingSequence, isLoading]);
+
+  useEffect(() => {
+    if (
+      !hasLoadedStoredDrafts ||
+      isLoading ||
+      existingSequence ||
+      typeof window === "undefined"
+    ) {
+      return;
+    }
+
+    const payload: StoredSequenceDraftState = {
+      version: DRAFT_STORAGE_VERSION,
+      emails,
+      followUpDelay,
+      maxFollowUps,
+      activeTab,
+      signatureText,
+    };
+
+    window.localStorage.setItem(
+      getDraftStorageKey(contactId),
+      JSON.stringify(payload)
+    );
+  }, [
+    activeTab,
+    contactId,
+    emails,
+    existingSequence,
+    followUpDelay,
+    hasLoadedStoredDrafts,
+    isLoading,
+    maxFollowUps,
+    signatureText,
+  ]);
 
   // Get sent and pending emails from existing sequence
   const getSentEmails = () => {
@@ -362,6 +542,9 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
         throw new Error(error.error || "Failed to start sequence");
       }
 
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(getDraftStorageKey(contactId));
+      }
       toast.success("Sequence started! Initial email sent.");
       router.push(`/contacts/${contactId}`);
     } catch (error) {
@@ -597,6 +780,10 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
 
   // Normal mode - new sequence
   const allApproved = canStartSequence();
+  const followUpDelayOptions = Array.from(
+    new Set([...FOLLOW_UP_DELAY_OPTIONS, followUpDelay])
+  ).sort((a, b) => a - b);
+  const steps = Array.from({ length: MAX_FOLLOW_UPS + 1 }, (_, index) => index);
 
   return (
     <div className="space-y-6">
@@ -692,9 +879,9 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[3, 4, 5, 6, 7, 10, 14].map((days) => (
+                    {followUpDelayOptions.map((days) => (
                       <SelectItem key={days} value={days.toString()}>
-                        {days} business days
+                        {formatFollowUpDelay(days)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -711,7 +898,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[1, 2, 3].map((num) => (
+                    {Array.from({ length: MAX_FOLLOW_UPS }, (_, index) => index + 1).map((num) => (
                       <SelectItem key={num} value={num.toString()}>
                         {num} follow-up{num > 1 ? "s" : ""}
                       </SelectItem>
@@ -727,7 +914,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                 <ul className="list-disc list-inside space-y-1 text-white/50">
                   <li>Initial email sends immediately</li>
                   <li>
-                    {`Follow-ups send every ${followUpDelay} business days (Mon–Fri only)`}
+                    {`Follow-ups send every ${formatFollowUpDelay(followUpDelay)}${isMinuteTestDelay(followUpDelay) ? "" : " (Mon–Fri only)"}`}
                   </li>
                   <li>Sequence stops if they reply</li>
                 </ul>
@@ -790,7 +977,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
                   ))}
                 </TabsList>
 
-                {[0, 1, 2, 3].map((stepNumber) => (
+                {steps.map((stepNumber) => (
                   <TabsContent
                     key={stepNumber}
                     value={stepNumber.toString()}
@@ -1012,7 +1199,7 @@ export function SequenceComposer({ contactId }: SequenceComposerProps) {
               <p className="text-sm text-white/50">
                 Initial email will send immediately. Follow-ups will auto-send
                 {" "}
-                {`every ${followUpDelay} business days (Mon–Fri)`}{" "}
+                {`every ${formatFollowUpDelay(followUpDelay)}${isMinuteTestDelay(followUpDelay) ? "" : " (Mon–Fri)"}`}{" "}
                 unless they reply.
               </p>
             </div>
